@@ -1,14 +1,14 @@
 // Hält das Programm auf dem Handy bereit, damit es auch ohne Internet startet.
 // Belege laufen hier nicht durch, sie liegen in der Datenbank des Browsers.
-const V = 'belegmappe-1';
-const KERN = ['./', 'index.html', 'lokal.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'pdf-lib.min.js'];
+const V = 'belegmappe-2';
+const KERN = ['./', 'index.html', 'lokal.js', 'manifest.json', 'symbol-192.png', 'symbol-512.png', 'symbol-voll-512.png', 'pdf-lib.min.js'];
 const LESEN = ['deu.traineddata', 'pdf.min.mjs', 'pdf.worker.min.mjs',
   'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
   'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
   'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/tesseract-core-simd-lstm.wasm.js'];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(V);
-  await c.addAll(KERN);
+  await c.addAll(KERN.map(u => new Request(u, { cache: 'reload' })));
   await Promise.all(LESEN.map(u => c.add(u).catch(() => {})));
   self.skipWaiting();
 })()));
