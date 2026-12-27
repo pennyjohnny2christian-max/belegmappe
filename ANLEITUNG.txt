@@ -1,0 +1,19 @@
+Belegmappe auf dem Handy installieren
+
+Diese Dateien enthalten nur das leere Programm. Belege werden nie hochgeladen.
+
+1. Diese ZIP-Datei entpacken.
+2. Auf github.com ein kostenloses Konto anlegen oder anmelden.
+3. Oben auf + und "New repository" tippen, Name: belegmappe, "Public" lassen, "Create repository".
+4. "uploading an existing file" antippen und ALLE entpackten Dateien auswählen. Danach "Commit changes".
+5. "Settings", dann "Pages". Unter "Branch" main wählen und "Save".
+6. Nach ein paar Minuten steht dort die Adresse: https://DEINNAME.github.io/belegmappe/
+7. Adresse auf dem Handy öffnen und "Auf dem Handy installieren" antippen.
+   Fehlt der Knopf: Chrome-Menü (drei Punkte), "Zum Startbildschirm hinzufügen".
+   iPhone: in Safari das Teilen-Symbol, "Zum Home-Bildschirm".
+8. Einmal mit Internet eine Rechnung fotografieren, damit die Texterkennung geladen wird.
+
+Wichtig: Die Belege liegen nur in dieser App auf dem Handy. Wer die App oder die
+Browserdaten löscht, löscht auch die Belege. Deshalb regelmäßig in der App
+"Sicherung erstellen" nutzen und die Datei woanders ablegen.
+Die Sicherungsdatei gehört nicht zu GitHub, dort wäre sie öffentlich.

@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Belegmappe</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#1d2bd8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#f0f0f6);--mut:light-dark(#5b5f6b,#a6aabb);--blue:light-dark(#1d2bd8,#98a3ff);--band:light-dark(#1d2bd8,#1a2494);--soft:light-dark(#eceef2,#1b1d2c);--line:light-dark(#c9cdd6,#3a3e55);--paper:light-dark(#fff,#dfe2f2);--red:light-dark(#b3141d,#ff9a9a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Georgia,'Noto Serif',serif;font-weight:500;line-height:1.05;margin:0}
+h2{font-size:28px}
+.wrap{max-width:960px;margin:auto;padding-inline:16px}
+button,input,select{font:inherit;color:inherit}
+button,.btn{min-height:46px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:9px 16px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.prim{background:var(--band);border-color:var(--band);color:#fff}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible,.btn:has(input:focus-visible){outline:3px solid #ff9d00;outline-offset:2px}
+input:not([type=file]),select{width:100%;min-height:46px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:9px 12px;font-size:16px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.mut{color:var(--mut);font-size:14px}.err{color:var(--red);margin:0}.err:empty{display:none}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);color:#fff;padding-block:24px 28px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px}
+h1{font-size:clamp(32px,8vw,44px)}
+header select{width:auto;background:transparent;border-color:#ffffff80;color:#fff;font-weight:600}
+header option{color:#14110f;background:#fff}
+#stand{margin:8px 0 20px;color:#e3e6ff}
+.cap{display:flex;flex-wrap:wrap;gap:10px}
+.cap .btn{position:relative;background:transparent;border-color:#ffffff80;color:#fff;flex:1 1 180px}
+.cap .big{background:#fff;color:#1d2bd8;border-color:#fff;font-size:19px;font-weight:600;min-height:68px;flex:2 1 300px}
+#meld{overflow-wrap:anywhere;background:var(--soft);padding-block:12px}
+</style>
+<header><div class="wrap">
+<div class="top"><h1>Belegmappe</h1><select id="jahr" aria-label="Steuerjahr"></select></div>
+<p id="stand">Belege werden geladen …</p>
+<div class="cap">
+<label class="btn big"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>Rechnung fotografieren<input type="file" id="foto" accept="image/*" capture="environment"></label>
+<button type="button" class="btn" id="inst" hidden>Auf dem Handy installieren</button>
+<label class="btn">Bild oder PDF wählen<input type="file" id="datei" accept="image/*,application/pdf" multiple></label>
+</div></div></header>
+<div id="meld" role="status" hidden><div class="wrap"></div></div>
+<style>
+main{padding-block:28px 56px}
+.kopf{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+#fach{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 12px;margin-bottom:40px}
+.tray{display:grid;grid-template-rows:1fr;align-items:stretch;justify-content:stretch;position:relative;border:0;background:none;padding:38px 0 0;text-align:left;font-weight:400}
+.tray i{position:absolute;height:40px;background:var(--paper);border:1px solid var(--line);border-bottom:0;border-radius:2px 2px 0 0}
+.tray span{display:block;position:relative;background:var(--soft);border-top:4px solid var(--line);border-radius:0 0 8px 8px;padding:12px 14px 14px;min-height:112px}
+.tray[aria-pressed=true] span{background:var(--band);color:#fff;border-color:var(--band)}
+.tray b{display:block;font-weight:600;line-height:1.25;overflow-wrap:anywhere;hyphens:auto}
+.tray strong{display:block;font:500 24px/1.2 Georgia,serif;margin-top:8px}
+.tray small{font-size:14px;opacity:.85}
+.tray.neu span{border-color:#ff9d00}
+#tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:8px}
+#liste{list-style:none;margin:0;padding:0}
+#liste button{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;text-align:left;font-weight:400}
+.th{width:48px;height:62px;border:1px solid var(--line);background:var(--soft);object-fit:cover;object-position:top;display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--mut)}
+#liste b{display:block;font-weight:600;overflow-wrap:anywhere}
+#hilf{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:32px;border-top:1px solid var(--line);margin-top:44px;padding-top:28px}#hilf p{margin:10px 0 14px}#hilf p.mut{margin-top:14px}.zeile .btn{position:relative}
+#leer{background:var(--soft);border-radius:8px;padding:28px 20px;text-align:center}
+</style>
+<main class="wrap">
+<div class="kopf"><h2>Fächer</h2><button id="katEdit" type="button">Fächer bearbeiten</button></div>
+<div id="fach"></div>
+<div class="kopf"><h2 id="listT">Alle Belege</h2><button id="alle" type="button" hidden>Alle zeigen</button></div>
+<div id="tools"><input id="suche" type="search" placeholder="Beleg suchen" aria-label="Beleg suchen"><button class="prim" id="sammel" type="button">Als ein PDF verschicken</button></div>
+<ul id="liste"></ul>
+<p id="leer" hidden></p>
+<section id="hilf">
+<div><h2>Sicherung</h2><p id="sStand"></p><div class="zeile"><button type="button" class="prim" id="sMach">Sicherung erstellen</button><label class="btn">Sicherung einspielen<input type="file" id="sLies" accept=".zip,application/zip"></label></div><p class="mut">Die Belege liegen nur auf diesem Handy. Lege die Sicherung deshalb regelmäßig woanders ab, zum Beispiel auf dem Computer.</p></div>
+<div><h2>Stichwörter</h2><p>Kommt ein Stichwort in der Rechnung vor, schlägt die App das Fach und den Namen dafür vor.</p><button type="button" id="wEditB">Eigene Stichwörter bearbeiten</button></div>
+</section>
+<p class="mut" id="platz"></p>
+</main>
+<style>
+dialog{border:0;padding:0;width:min(640px,100%);max-width:100%;max-height:100dvh;margin:auto;background:var(--bg);color:var(--ink);border-radius:10px}
+dialog::backdrop{background:#0009}
+@media(max-width:640px){dialog{margin:auto 0 0;border-radius:14px 14px 0 0;max-height:94dvh}}
+.in{padding:20px 16px 24px;display:grid;gap:16px}
+.bilder{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;background:var(--soft);padding:12px;border-radius:8px}
+.bilder figure{margin:0;flex:none;scroll-snap-align:center;display:grid;gap:8px;justify-items:center;margin-inline:auto}
+.bilder img{height:min(21vh,260px);max-width:78vw;object-fit:contain;background:#fff;border:1px solid var(--line)}
+#d .bilder img{height:min(46vh,440px)}
+.pdf{height:150px;width:120px;border:1px solid var(--line);background:var(--paper);color:#14110f;display:grid;place-items:center;text-align:center;padding:8px;font-size:13px;overflow:hidden;overflow-wrap:anywhere}
+.fig{display:flex;gap:6px}.fig button{padding:6px 12px;font-size:14px;min-height:44px}
+.kats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kats button{min-height:60px;background:var(--soft);border-color:transparent;font-weight:600;overflow-wrap:anywhere;hyphens:auto;padding-inline:8px}
+.kats button[aria-pressed=true],.cap2 .kats button:not(:disabled):active{background:var(--band);color:#fff}
+.feld{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.feld .w{grid-column:1/-1}
+.feld label{font-size:14px;font-weight:500;display:grid;gap:4px}
+.zeile{display:flex;flex-wrap:wrap;gap:10px}.zeile>*{flex:1 1 150px;position:relative}
+.kr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.weg{color:var(--red)}
+.lies{background:var(--soft);border-radius:8px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}
+.lies button{flex:none;padding:6px 12px;font-size:14px;min-height:44px}
+.name{margin:0;font-size:14px;color:var(--mut);overflow-wrap:anywhere}.name b{color:var(--ink);font-weight:600}
+.kats button{flex-direction:column;gap:0}.kats small{font-weight:500;font-size:13px}
+.kats .vor{border:2px solid var(--blue)}
+</style>
+<dialog id="n" class="cap2" aria-labelledby="nT"><div class="in">
+<h2 id="nT">Neuer Beleg</h2>
+<div class="bilder" id="nB"></div>
+<div class="zeile"><label class="btn">Weitere Seite fotografieren<input type="file" id="mehr" accept="image/*" capture="environment"></label></div>
+<div class="lies" id="nL" role="status" hidden><span id="nLt"></span><button type="button" id="nLb"></button></div>
+<div class="feld"><label class="w">Zweck der Rechnung<input id="nTitel" maxlength="60" autocomplete="off" placeholder="z. B. Wohngebäudeversicherung"></label>
+<label class="w">Firma oder Absender<input id="nFirma" maxlength="50" autocomplete="off"></label>
+<label>Betrag in Euro<input id="nBetrag" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+<label>Rechnungsdatum<input id="nDatum" type="date"></label></div>
+<p class="name">Dateiname: <b id="nName"></b></p>
+<div><p style="margin:0 0 8px;font-weight:600" id="nFrage">In welches Fach? Antippen speichert das PDF.</p><div class="kats" id="nK"></div></div>
+<p class="err" id="nE" role="alert"></p>
+<div class="zeile"><button type="button" id="spaeter">Später zuordnen</button><button type="button" id="verw" class="weg">Verwerfen</button></div>
+</div></dialog>
+<dialog id="d" aria-labelledby="dT"><div class="in">
+<h2 id="dT"></h2>
+<div class="bilder" id="dB"></div>
+<button type="button" class="prim" id="dPdf">PDF verschicken</button>
+<div class="kats" id="dK"></div>
+<div class="feld"><label class="w">Zweck der Rechnung<input id="dTitel" maxlength="60" autocomplete="off" placeholder="z. B. Wohngebäudeversicherung"></label>
+<label class="w">Firma oder Absender<input id="dFirma" maxlength="50" autocomplete="off"></label>
+<label>Betrag in Euro<input id="dBetrag" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+<label>Rechnungsdatum<input id="dDatum" type="date"></label></div>
+<p class="name">Dateiname: <b id="dName"></b></p>
+<button type="button" id="dLies" hidden>Angaben aus dem Beleg auslesen</button>
+<p class="mut" id="dLt" role="status" style="margin:0" hidden></p>
+<p class="err" id="dE" role="alert"></p>
+<div class="zeile"><button type="button" class="prim" id="dOk">Speichern und schließen</button><button type="button" id="dAb">Abbrechen</button><button type="button" class="weg" id="dWeg">Beleg löschen</button></div>
+</div></dialog>
+<dialog id="k" aria-labelledby="kT"><div class="in">
+<h2 id="kT">Fächer bearbeiten</h2><div id="kL" style="display:grid;gap:10px"></div>
+<button type="button" id="kNeu">Fach hinzufügen</button>
+<p class="mut" style="margin:0">Ein Fach lässt sich entfernen, sobald kein Beleg mehr darin liegt.</p>
+<p class="err" id="kE" role="alert"></p>
+<div class="zeile"><button type="button" class="prim" id="kOk">Speichern</button><button type="button" id="kAb">Abbrechen</button></div>
+</div></dialog>
+<dialog id="t" aria-labelledby="tT"><div class="in">
+<h2 id="tT"></h2><p class="name"><b id="tN"></b></p>
+<p id="tW" style="margin:0">Viele Postfächer nehmen nur etwa 20 MB an. Verschicke dann lieber jedes Fach einzeln.</p>
+<button type="button" class="prim" id="tS">Per E-Mail verschicken oder teilen</button>
+<button type="button" id="tD">Auf dem Handy speichern</button><p class="err" id="tE" role="alert"></p>
+<button type="button" id="tZ">Schließen</button>
+</div></dialog>
+<dialog id="w" aria-labelledby="wT"><div class="in">
+<h2 id="wT">Eigene Stichwörter</h2><p style="margin:0">Zum Beispiel den Namen deiner Versicherung. Eigene Stichwörter gehen den eingebauten vor.</p>
+<div id="wL" style="display:grid;gap:18px"></div><button type="button" id="wNeu">Stichwort hinzufügen</button><p class="err" id="wE" role="alert"></p>
+<div class="zeile"><button type="button" class="prim" id="wOk">Speichern</button><button type="button" id="wAb">Abbrechen</button></div>
+</div></dialog>
+<script src="pdf-lib.min.js"></script>
+<script src="lokal.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const eur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const heute=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dat=s=>s?s.split('-').reverse().join('.'):'';
+const neuId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const STD=[{id:'haus',name:'Hauskosten'},{id:'unterricht',name:'Unterrichtsvorbereitung'},{id:'fahrt',name:'Fahrtkosten'},{id:'sonst',name:'Sonstiges'}];
+let kats=STD, katsDa=false, belege=[], geladen=false, filter=null, db,assets, seiten=[], offen=null, sample=null, lesen=null, stopp=null, vorschlag='', getippt=new Set(), worte=[], sicher={}, wEdit=[], dKat='', kEdit=[];
+let jahr=String(new Date().getFullYear());
+try{jahr=localStorage.getItem('jahr')||jahr}catch{}
+
+let mT;
+const melde=(t,bleibt)=>{clearTimeout(mT);$('meld').firstElementChild.textContent=t;$('meld').hidden=!t;if(t&&!bleibt)mT=setTimeout(()=>$('meld').hidden=true,9000)};
+const katName=id=>kats.find(k=>k.id===id)?.name||'Ohne Fach';
+const katVon=b=>kats.some(k=>k.id===b.kat)?b.kat:'';
+const titel=b=>[b.titel,b.firma].filter(Boolean).join(', ')||'Beleg vom '+dat(b.datum);
+const imJahr=()=>belege.filter(b=>b.datum.slice(0,4)===jahr);
+const summe=l=>l.reduce((s,b)=>s+(b.betrag||0),0);
+const sicht=()=>{const q=$('suche').value.trim().toLowerCase();return imJahr().filter(b=>(filter===null||katVon(b)===filter)&&(!q||(titel(b)+' '+katName(b.kat)+' '+dat(b.datum)+' '+(b.betrag!=null?eur(b.betrag):'')).toLowerCase().includes(q))).sort((a,b)=>b.datum.localeCompare(a.datum)||b.erstellt-a.erstellt)};
+
+// "1.234,56", "12.50" oder "12" -> Cent; leer -> null; ungültig -> undefined
+const cent=s=>{s=s.replace(/[€\s]/g,'');if(!s)return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return /^-?\d+(\.\d{1,2})?$/.test(s)?Math.round(+s*100):undefined};
+
+const male=()=>{
+  const J=new Date().getFullYear(), js=[...new Set([String(J),String(J-1),jahr,...belege.map(b=>b.datum.slice(0,4))])].sort().reverse();
+  $('jahr').innerHTML=js.map(j=>`<option${j===jahr?' selected':''}>${esc(j)}</option>`).join('');
+  const l=imJahr(), ohne=l.filter(b=>!katVon(b)).length;
+  if(filter===''&&!ohne||filter&&!kats.some(k=>k.id===filter))filter=null;
+  if(geladen)$('stand').textContent=l.length?`${l.length} ${l.length===1?'Beleg':'Belege'} für ${jahr}, zusammen ${eur(summe(l))}`:`Noch keine Belege für ${jahr}.`;
+  const F=ohne?[{id:'',name:'Noch zuordnen'},...kats]:kats;
+  $('fach').innerHTML=F.map(k=>{const x=l.filter(b=>katVon(b)===k.id),n=Math.min(x.length,5);
+    return `<button type="button" class="tray${k.id?'':' neu'}" data-k="${esc(k.id)}" aria-pressed="${filter===k.id}">${Array.from({length:n},(_,i)=>`<i style="top:${32-(n-i)*6}px;left:${6+(n-i)*2}%;right:${5+((n-i)*37)%9}%"></i>`).join('')}<span><b lang="de">${esc(k.name)}</b><strong>${eur(summe(x))}</strong><small>${x.length} ${x.length===1?'Beleg':'Belege'}</small></span></button>`}).join('');
+  maleListe();
+};
+const maleListe=()=>{
+  const s=sicht();
+  $('listT').textContent=filter===null?'Alle Belege':filter===''?'Noch zuordnen':katName(filter);
+  $('alle').hidden=filter===null; $('tools').hidden=!imJahr().length; $('sammel').disabled=!s.length;
+  $('sammel').textContent=s.length>1?`${s.length} Belege als ein PDF verschicken`:'Als ein PDF verschicken';
+  $('liste').innerHTML=s.map(b=>`<li><button type="button" data-b="${esc(b.id)}">${b.vorschau?.[0]?`<img class="th" loading="lazy" alt="" data-blob="${esc(b.vorschau[0])}">`:'<span class="th">PDF</span>'}<span><b lang="de" style="hyphens:auto">${esc(b.titel||titel({...b,firma:b.titel?b.firma:""}))}</b><span class="mut">${b.firma?esc(b.firma)+"<br>":""}${dat(b.datum)}, ${esc(katName(b.kat))}</span></span><span>${b.betrag!=null?eur(b.betrag):''}</span></button></li>`).join('');
+  Lokal.bilder($('liste'));
+  $('leer').hidden=!geladen||!!s.length;
+  $('leer').textContent=$('suche').value?'Kein Beleg passt zu dieser Suche.':filter?'In diesem Fach liegt noch nichts.':'Fotografiere deine erste Rechnung. Sie wird automatisch zum PDF, Die App erkennt Zweck, Betrag und Datum, und du tippst nur noch das Fach an.';
+};
+
+const sauber=s=>s.normalize('NFC').replace(/[^\wäöüÄÖÜß.-]+/g,'_').replace(/_*\._*/g,'.').replace(/^[_.]+|[_.]+$/g,'');
+const dateiname=b=>[sauber(b.titel||'')||'Beleg',sauber(b.firma||''),b.datum].filter(Boolean).join('_')+'.pdf';
+const zeigName=x=>$(x+'Name').textContent=dateiname({datum:$(x+'Datum').value||heute(),titel:$(x+'Titel').value.trim(),firma:$(x+'Firma').value.trim()});
+
+/* ---------- Auslesen ---------- */
+const pdfjs=()=>pdfjs.p??=import('./pdf.min.mjs').then(L=>{L.GlobalWorkerOptions.workerSrc='./pdf.worker.min.mjs';return L}).catch(e=>{pdfjs.p=null;throw e});
+const pdfLesen=async blob=>{const L=await pdfjs(),d=await L.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise,l=[];let text='',y=null;
+  for(let n=1;n<=Math.min(d.numPages,3);n++){const p=await d.getPage(n),v=p.getViewport({scale:1}),w=p.getViewport({scale:1600/Math.max(v.width,v.height)}),c=document.createElement('canvas');c.width=w.width;c.height=w.height;await p.render({canvasContext:c.getContext('2d'),viewport:w,background:'#fff'}).promise;for(const i of(await p.getTextContent()).items){const q=Math.round(i.transform[5]);if(y!==null&&Math.abs(q-y)>3)text+='\n';else if(text)text+=' ';text+=i.str;y=q}l.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.8)))}
+  d.destroy();return{bilder:l,text}};
+const auslesen=async(bilder,text,signal)=>{
+  if((text||'').replace(/\s/g,'').length<60)text+='\n'+await Lesen.text(bilder,signal);
+  const a=Lesen.finde(text,worte);if(!kats.some(k=>k.id===a.fach))a.fach='';return a};
+const fuelle=(x,a,frei)=>{const v={Titel:a.titel,Firma:a.firma,Betrag:a.betrag!=null?(a.betrag/100).toFixed(2).replace('.',','):'',Datum:a.datum};for(const f in v)if(v[f]&&frei(x+f))$(x+f).value=v[f];zeigName(x)};
+const fehlend=a=>[['Zweck',a.titel],['Firma',a.firma],['Betrag',a.betrag!=null],['Datum',a.datum]].filter(f=>!f[1]).map(f=>f[0]);
+const leseFehler=e=>e?.code==='offline'?'Die Texterkennung ist noch nicht auf dem Handy. Öffne die App einmal mit Internet. Die Angaben kannst du selbst eintragen.':'Der Beleg konnte nicht gelesen werden. Du kannst die Angaben selbst eintragen.';
+const leseStand=(t,knopf)=>{$('nL').hidden=!t;$('nLt').textContent=t;$('nLb').hidden=!knopf;$('nLb').textContent=knopf||''};
+const maleNK=()=>$('nK').innerHTML=kats.map(k=>`<button type="button" lang="de" data-k="${esc(k.id)}"${k.id===vorschlag?' class="vor"':''}>${esc(k.name)}${k.id===vorschlag?'<small>Vorschlag</small>':''}</button>`).join('');
+const lies=()=>{
+  stopp?.abort();if(!sample)return;
+  const bilder=seiten.flatMap(s=>s.pdf?(s.text.replace(/\s/g,'').length<60?s.bilder:[]):[s.blob]),text=seiten.map(s=>s.text||'').join('\n');
+  if(!bilder.length&&!text.trim()){leseStand('Diese Datei lässt sich nicht auslesen. Bitte die Angaben selbst eintragen.');return}
+  const c=stopp=new AbortController();leseStand('Text wird erkannt …','Abbrechen');
+  const p=lesen=(async()=>{try{const a=await auslesen(bilder,text,c.signal);if(c.signal.aborted)return;fuelle('n',a,i=>!getippt.has(i));vorschlag=a.fach;if(!legtAb)maleNK();
+      const f=fehlend(a);leseStand(f.length?`Nicht erkannt: ${f.join(', ')}. Bitte ergänzen.`:'Erkannt. Bitte kurz prüfen.','Neu lesen')}
+    catch(e){if(!c.signal.aborted)leseStand(leseFehler(e),e?.code==='not_granted'?'':'Neu lesen')}
+    finally{if(lesen===p)lesen=null}})()};
+let legtAb=false;
+
+/* ---------- Bilder und PDF ---------- */
+const ladeBild=blob=>new Promise((ok,no)=>{const u=URL.createObjectURL(blob),i=new Image();i.onload=()=>{ok(i);setTimeout(()=>URL.revokeObjectURL(u),2000)};i.onerror=()=>{URL.revokeObjectURL(u);no(Error('Dieses Bildformat kann hier nicht gelesen werden. Bitte als JPG oder PNG wählen.'))};i.src=u});
+const jpg=async(blob,max,q,dreh)=>{
+  const i=await ladeBild(blob),f=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight)),w=Math.round(i.naturalWidth*f),h=Math.round(i.naturalHeight*f),c=document.createElement('canvas');
+  c.width=dreh?h:w;c.height=dreh?w:h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  if(dreh){x.translate(h,0);x.rotate(Math.PI/2)}x.drawImage(i,0,0,w,h);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));c.width=c.height=0;if(!b)throw Error('Das Bild konnte nicht verarbeitet werden.');return b};
+const lib=()=>{if(!window.PDFLib)throw Error('Der PDF-Baustein wurde nicht geladen. Bitte Internetverbindung prüfen und die App neu öffnen.');return PDFLib};
+const bildSeite=async(doc,blob)=>{
+  const im=await doc.embedJpg(await blob.arrayBuffer()),quer=im.width>im.height,W=quer?841.89:595.28,H=quer?595.28:841.89,f=Math.min((W-28)/im.width,(H-28)/im.height),w=im.width*f,h=im.height*f;
+  doc.addPage([W,H]).drawImage(im,{x:(W-w)/2,y:(H-h)/2,width:w,height:h})};
+const machPdf=async()=>{
+  if(seiten.length===1&&seiten[0].pdf)return new Blob([seiten[0].blob],{type:'application/pdf'});
+  const {PDFDocument}=lib(),doc=await PDFDocument.create();
+  for(const s of seiten)if(s.pdf){const q=await PDFDocument.load(await s.blob.arrayBuffer());(await doc.copyPages(q,q.getPageIndices())).forEach(p=>doc.addPage(p))}else await bildSeite(doc,s.blob);
+  return new Blob([await doc.save()],{type:'application/pdf'})};
+
+const maleSeiten=()=>{
+  $('nB').querySelectorAll('img').forEach(i=>URL.revokeObjectURL(i.src));
+  $('nB').innerHTML=seiten.map((s,i)=>`<figure>${s.pdf&&!s.bilder.length?`<div class="pdf">PDF<br>${esc(s.name)}</div>`:`<img alt="Seite ${i+1}" src="${URL.createObjectURL(s.pdf?s.bilder[0]:s.blob)}">`}<div class="fig">${s.pdf?'':`<button type="button" data-dreh="${i}">Drehen</button>`}${seiten.length>1?`<button type="button" class="weg" data-weg="${i}">Entfernen</button>`:''}</div></figure>`).join('')};
+const nimm=async(inp)=>{
+  const fs=[...inp.files];inp.value='';if(!fs.length)return;
+  const start=!$('n').open;
+  if(start){stopp?.abort();lesen=null;leseStand('');vorschlag='';getippt.clear();seiten=[];$('nTitel').value=$('nFirma').value=$('nBetrag').value='';$('nDatum').value=heute();$('nE').textContent='';$('nB').innerHTML='<p>Bild wird verarbeitet …</p>';
+    zeigName('n');maleNK();$('n').showModal();$('n').scrollTop=0}
+  sperr(true);let fehler='';
+  for(const f of fs)try{const pdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);seiten.push(pdf?{pdf:true,name:f.name,blob:f,...await pdfLesen(f).catch(()=>({bilder:[],text:''}))}:{blob:await jpg(f,2000,.78)})}catch(e){fehler=e.message}
+  sperr(false);
+  if(!seiten.length){$('n').close();melde(fehler);return}
+  $('nE').textContent=fehler;maleSeiten();lies()};
+const sperr=x=>{$('n').querySelectorAll('button').forEach(b=>b.disabled=x);$('mehr').disabled=x};
+const fehlerText=e=>({quota_or_state:'Der Speicher auf dem Handy ist voll.',too_large:'Die Datei ist zu groß (höchstens 32 MB).',rate_limited:'Zu viele Vorgänge hintereinander. Bitte kurz warten.',upstream_auth:'Bitte neu bei Claude anmelden und die App noch einmal öffnen.'})[e?.code]||e?.message||'Das hat nicht geklappt. Bitte noch einmal versuchen.';
+const legAb=async kat=>{
+  if(lesen){legtAb=true;sperr(true);$('nLb').disabled=false;$('nFrage').textContent='Wird gespeichert, sobald die Rechnung gelesen ist …';while(lesen)await lesen;legtAb=false;sperr(false);$('nFrage').textContent='In welches Fach? Antippen speichert das PDF.';maleNK()}
+  const b=cent($('nBetrag').value),E=$('nE');E.textContent='';
+  if(b===undefined){E.textContent='Der Betrag ist nicht lesbar. Beispiel: 24,90';$('nBetrag').focus();return}
+  if(!db||!assets){E.textContent='Der Speicher ist noch nicht verbunden. Bitte kurz warten und noch einmal tippen.';return}
+  sperr(true);$('nFrage').textContent='PDF wird erstellt und gespeichert …';const hoch=[];
+  try{
+    const up=async x=>{const r=await assets.upload(x);hoch.push(r.id);return r};
+    const pdf=await up(await machPdf()),vorschau=[];
+    for(const s of seiten)for(const v of s.pdf?s.bilder:[s.blob])vorschau.push((await up(await jpg(v,1400,.7))).id);
+    const datum=$('nDatum').value||heute(),id=neuId();
+    await db.doc('belege/'+id).set({kat,titel:$('nTitel').value.trim(),firma:$('nFirma').value.trim(),betrag:b,datum,pdf:pdf.id,bytes:pdf.sizeBytes,vorschau,erstellt:Date.now()});navigator.storage?.persist?.().catch(()=>{});
+    $('n').close();setJahr(datum.slice(0,4));melde(`${$('nName').textContent} liegt jetzt unter „${kat?katName(kat):'Noch zuordnen'}“.`);platz();
+  }catch(e){for(const i of hoch)assets.delete(i).catch(()=>{});E.textContent=fehlerText(e)}
+  finally{sperr(false);$('nFrage').textContent='In welches Fach? Antippen speichert das PDF.'}};
+const setJahr=j=>{jahr=j;try{localStorage.setItem('jahr',j)}catch{}male()};
+
+/* ---------- Verschicken ---------- */
+const mb=n=>(n/1048576).toLocaleString('de-DE',{maximumFractionDigits:1})+' MB';
+let fertig=null;
+const sichere=(name,data,titel='Dein PDF ist fertig')=>{const f=new File([data],name,{type:data.type});fertig=f;
+  $('tT').textContent=titel;$('tN').textContent=`${name} (${mb(data.size)})`;$('tW').hidden=data.size<2e7||data.type!=='application/pdf';$('tE').textContent='';
+  let k=false;try{k=!!navigator.canShare?.({files:[f]})}catch{}$('tS').hidden=!k;$('t').showModal()};
+const holPdf=b=>assets.get(b.pdf);
+const win=s=>s.replace(/[^\x20-\x7e\xa0-\xff€–„“”‚‘’]/g,'?');
+const sammelPdf=async(l,name,fort)=>{
+  const {PDFDocument,StandardFonts,rgb}=lib(),doc=await PDFDocument.create(),f=await doc.embedFont(StandardFonts.Helvetica),fb=await doc.embedFont(StandardFonts.HelveticaBold);
+  const kurz=(s,w)=>{s=win(s);if(f.widthOfTextAtSize(s,10)<=w)return s;while(s&&f.widthOfTextAtSize(s+'...',10)>w)s=s.slice(0,-1);return s+'...'};
+  let p,y;const seite=()=>{p=doc.addPage([595.28,841.89]);y=780};
+  const re=(t,x,F)=>p.drawText(t,{x:x-F.widthOfTextAtSize(t,10),y,size:10,font:F});
+  seite();p.drawText(win(`Belege ${jahr}: ${name}`),{x:50,y,size:20,font:fb});y-=36;
+  const G=[...kats,{id:'',name:'Ohne Fach'}].map(k=>[k.name,l.filter(b=>katVon(b)===k.id).sort((a,b)=>a.datum.localeCompare(b.datum))]).filter(g=>g[1].length),fehlt=[];
+  for(const [n,x] of G){if(y<110)seite();p.drawText(win(n),{x:50,y,size:12,font:fb});y-=20;
+    for(const b of x){if(y<60)seite();p.drawText(dat(b.datum),{x:50,y,size:10,font:f});p.drawText(kurz(titel(b),320),{x:120,y,size:10,font:f});re(b.betrag!=null?win(eur(b.betrag)):'ohne Betrag',545,f);y-=16}
+    p.drawLine({start:{x:50,y:y+8},end:{x:545,y:y+8},thickness:.5,color:rgb(.6,.6,.6)});y-=6;p.drawText('Summe',{x:120,y,size:10,font:fb});re(win(eur(summe(x))),545,fb);y-=30}
+  if(G.length>1){if(y<60)seite();p.drawText('Gesamt',{x:50,y,size:12,font:fb});re(win(eur(summe(l))),545,fb)}
+  let i=0;for(const [,x] of G)for(const b of x){fort(++i);const bl=await holPdf(b);
+    try{const q=await PDFDocument.load(await bl.arrayBuffer());(await doc.copyPages(q,q.getPageIndices())).forEach(s=>doc.addPage(s))}catch{fehlt.push(titel(b))}}
+  return {blob:new Blob([await doc.save()],{type:'application/pdf'}),fehlt}};
+
+/* ---------- Bedienung ---------- */
+for(const i of['foto','datei','mehr'])$(i).onchange=e=>nimm(e.target);
+$('nB').onclick=async e=>{const t=e.target.dataset;if(t.dreh){sperr(true);try{seiten[t.dreh].blob=await jpg(seiten[t.dreh].blob,2000,.85,true)}catch(x){$('nE').textContent=x.message}sperr(false);maleSeiten()}else if(t.weg){seiten.splice(+t.weg,1);maleSeiten()}};
+$('nK').onclick=e=>{const b=e.target.closest('button');if(b)legAb(b.dataset.k)};
+$('spaeter').onclick=()=>legAb('');
+$('nLb').onclick=()=>{if(lesen){stopp.abort();lesen=null;leseStand('Auslesen abgebrochen.','Neu lesen')}else{getippt.clear();lies()}};
+for(const x of['n','d'])for(const f of['Titel','Firma','Betrag','Datum'])$(x+f).addEventListener('input',()=>{if(x==='n')getippt.add(x+f);zeigName(x)});
+$('dLies').onclick=async()=>{const b=offen,x=$('dLies'),L=$('dLt');x.disabled=true;L.hidden=false;L.textContent='Text wird erkannt …';
+  try{const l=await Promise.all((b.vorschau||[]).map(v=>assets.get(v))),t=await pdfLesen(await holPdf(b)).catch(()=>({bilder:[],text:''})),a=await auslesen(l.length?l:t.bilder,t.text);
+    if(offen===b&&$('d').open){fuelle('d',a,()=>true);if(!dKat&&a.fach){dKat=a.fach;maleDK()}const f=fehlend(a);L.textContent=(f.length?`Nicht erkannt: ${f.join(', ')}. `:'Ausgelesen. ')+'Bitte prüfen und dann speichern.'}}
+  catch(e){if(offen===b)L.textContent=leseFehler(e)}x.disabled=false};
+$('n').oncancel=e=>e.preventDefault();
+// Zweites Antippen bestätigt das Verwerfen oder Löschen
+const zwei=(b,frage,tu)=>{const alt=b.textContent;let t;b.onclick=()=>{if(b.dataset.ja){clearTimeout(t);delete b.dataset.ja;b.textContent=alt;tu();return}b.dataset.ja=1;b.textContent=frage;t=setTimeout(()=>{delete b.dataset.ja;b.textContent=alt},4000)}};
+zwei($('verw'),'Wirklich verwerfen?',()=>{stopp?.abort();lesen=null;$('n').close();seiten=[]});
+$('jahr').onchange=e=>setJahr(e.target.value);
+$('suche').oninput=maleListe;
+$('alle').onclick=()=>{filter=null;male()};
+$('fach').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;filter=filter===b.dataset.k?null:b.dataset.k;male();if(filter!==null)$('listT').scrollIntoView({block:'start'})};
+$('liste').onclick=e=>{const x=e.target.closest('[data-b]');if(!x)return;const b=offen=belege.find(q=>q.id===x.dataset.b);dKat=katVon(b);
+  $('dT').textContent=titel(b);$('dE').textContent='';$('dLt').hidden=true;$('dLies').hidden=!sample;$('dTitel').value=b.titel||'';$('dFirma').value=b.firma||'';$('dBetrag').value=b.betrag!=null?(b.betrag/100).toFixed(2).replace('.',','):'';$('dDatum').value=b.datum;zeigName('d');
+  $('dB').innerHTML=b.vorschau?.length?b.vorschau.map((v,i)=>`<figure><img alt="Seite ${i+1}" data-blob="${esc(v)}"></figure>`).join(''):'<figure><div class="pdf">PDF-Datei<br>ohne Vorschau</div></figure>';Lokal.bilder($('dB'));maleDK();$('d').showModal();$('d').scrollTop=0};
+const maleDK=()=>$('dK').innerHTML=kats.map(k=>`<button type="button" lang="de" data-k="${esc(k.id)}" aria-pressed="${k.id===dKat}">${esc(k.name)}</button>`).join('');
+$('dK').onclick=e=>{const b=e.target.closest('button');if(b){dKat=b.dataset.k;maleDK()}};
+$('dAb').onclick=()=>$('d').close();
+$('dOk').onclick=async()=>{const c=cent($('dBetrag').value);if(c===undefined){$('dE').textContent='Der Betrag ist nicht lesbar. Beispiel: 24,90';return}
+  const datum=$('dDatum').value||offen.datum;$('dOk').disabled=true;
+  try{await db.doc('belege/'+offen.id).update({kat:dKat,titel:$('dTitel').value.trim(),firma:$('dFirma').value.trim(),betrag:c,datum,geaendert:Date.now()});$('d').close();if(datum.slice(0,4)!==jahr)melde(`Der Beleg liegt jetzt im Jahr ${datum.slice(0,4)}.`)}catch(e){$('dE').textContent=fehlerText(e)}$('dOk').disabled=false};
+$('dPdf').onclick=async()=>{const b=offen,x=$('dPdf');x.disabled=true;$('dE').textContent='';try{const n={titel:$('dTitel').value.trim(),firma:$('dFirma').value.trim(),datum:$('dDatum').value||b.datum};let f=await holPdf(b);
+  try{const q=await lib().PDFDocument.load(await f.arrayBuffer(),{updateMetadata:false});q.setTitle(titel(n));f=new Blob([await q.save()],{type:'application/pdf'})}catch{}
+  sichere(dateiname(n),f)}catch(e){$('dE').textContent=fehlerText(e)}x.disabled=false};
+zwei($('dWeg'),'Endgültig löschen?',async()=>{const b=offen;try{await db.doc('belege/'+b.id).delete();$('d').close();melde('Beleg gelöscht.');for(const i of[b.pdf,...(b.vorschau||[])])await assets.delete(i).catch(()=>{});platz()}catch(e){$('dE').textContent=fehlerText(e)}});
+$('sammel').onclick=async()=>{const l=sicht(),x=$('sammel'),name=filter===null?'Alle Fächer':$('listT').textContent;x.disabled=true;
+  try{const r=await sammelPdf(l,name,i=>x.textContent=`Beleg ${i} von ${l.length} …`);sichere(sauber(`Belege_${jahr}_${name}`)+'.pdf',r.blob);if(r.fehlt.length)melde('Diese geschützten PDFs fehlen im Sammel-PDF, bitte einzeln verschicken: '+r.fehlt.join(', '),true)}catch(e){melde(fehlerText(e))}maleListe()};
+const maleK=()=>$('kL').innerHTML=kEdit.map((k,i)=>`<div class="kr"><input id="kat${i}" data-i="${i}" maxlength="40" aria-label="Name des Fachs" value="${esc(k.name)}"><button type="button" class="weg" data-x="${i}"${belege.some(b=>b.kat===k.id)?' disabled':''}>Entfernen</button></div>`).join('');
+$('katEdit').onclick=()=>{if(!katsDa){melde('Der Speicher ist noch nicht verbunden. Bitte kurz warten.');return}kEdit=kats.map(k=>({...k}));$('kE').textContent='';maleK();$('k').showModal()};
+$('kL').oninput=e=>kEdit[e.target.dataset.i].name=e.target.value;
+$('kL').onclick=e=>{if(e.target.dataset.x){kEdit.splice(+e.target.dataset.x,1);maleK()}};
+$('kNeu').onclick=()=>{kEdit.push({id:neuId(),name:''});maleK();$('kat'+(kEdit.length-1)).focus()};
+$('kAb').onclick=()=>$('k').close();
+$('kOk').onclick=async()=>{const l=kEdit.map(k=>({id:k.id,name:k.name.trim()}));if(!l.length||l.some(k=>!k.name)){$('kE').textContent='Jedes Fach braucht einen Namen.';return}
+  try{await db.doc('einstellungen/faecher').set({liste:l});$('k').close()}catch(e){$('kE').textContent=fehlerText(e)}};
+
+/* ---------- Teilen, Stichwörter, Sicherung ---------- */
+$('tZ').onclick=()=>$('t').close();
+$('tS').onclick=async()=>{try{await navigator.share({files:[fertig],title:fertig.name});$('t').close();gesichert()}catch(e){if(e.name!=='AbortError')$('tE').textContent='Teilen hat nicht geklappt. Speichere die Datei auf dem Handy und hänge sie an die E-Mail an.'}};
+$('tD').onclick=()=>{const u=URL.createObjectURL(fertig),l=document.createElement('a');l.href=u;l.download=fertig.name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);$('t').close();melde(`${fertig.name} liegt in deinen Downloads.`);gesichert()};
+const gesichert=()=>{if(fertig?.type==='application/zip')db.doc('einstellungen/sicherung').set({zeit:Date.now()}).catch(()=>{})};
+const maleSicher=()=>{const n=belege.filter(b=>(b.geaendert||b.erstellt)>(sicher.zeit||0)).length;
+  $('sStand').textContent=!belege.length?'Es gibt noch nichts zu sichern.':!sicher.zeit?'Bisher gibt es noch keine Sicherung.':`Letzte Sicherung am ${new Date(sicher.zeit).toLocaleDateString('de-DE')}. ${n?`Seitdem ${n===1?'ist 1 Beleg':'sind '+n+' Belege'} dazugekommen oder geändert.`:'Alles ist gesichert.'}`;$('sMach').disabled=!belege.length};
+$('sMach').onclick=async()=>{const b=$('sMach');b.disabled=true;b.textContent='Wird erstellt …';
+  try{const l=[],namen=new Set(),orte={};
+    for(const x of belege){const basis=`${x.datum.slice(0,4)}/${sauber(katVon(x)?katName(x.kat):'Ohne Fach')||'Fach'}/${dateiname(x).slice(0,-4)}`;let n=basis+'.pdf';for(let i=2;namen.has(n.toLowerCase());i++)n=`${basis}_${i}.pdf`;namen.add(n.toLowerCase());
+      l.push([n,await assets.get(x.pdf)]);orte[x.pdf]=n;for(const v of x.vorschau||[]){orte[v]=`_app/${v}.jpg`;l.push([orte[v],await assets.get(v)])}}
+    l.push(['_app/daten.json',new Blob([JSON.stringify({app:'belegmappe',version:1,belege,kats,worte,orte})])]);
+    const z=await Zip.schreibe(l);sichere(`Belegmappe_Sicherung_${heute()}.zip`,z,'Deine Sicherung ist fertig')}
+  catch(e){melde('Die Sicherung wurde nicht erstellt. '+fehlerText(e),true)}b.textContent='Sicherung erstellen';b.disabled=false};
+$('sLies').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;melde('Sicherung wird eingespielt …',true);
+  try{const z=await Zip.lies(f),j=z.get('_app/daten.json');if(!j)throw Error('Das ist keine Sicherung der Belegmappe.');const d=JSON.parse(await j.text()),da=new Set(belege.map(b=>b.id));let n=0;
+    if(d.app!=='belegmappe'||!Array.isArray(d.belege))throw Error('Das ist keine Sicherung der Belegmappe.');
+    const neu=(d.kats||[]).filter(k=>typeof k?.id==='string'&&typeof k.name==='string'&&!kats.some(q=>q.id===k.id));if(neu.length)await db.doc('einstellungen/faecher').set({liste:[...kats,...neu.map(k=>({id:k.id,name:k.name}))]});
+    if(!worte.length&&Array.isArray(d.worte)&&d.worte.length)await db.doc('einstellungen/worte').set({liste:d.worte.map(w=>({wort:String(w.wort||''),zweck:String(w.zweck||''),fach:String(w.fach||'')}))});
+    for(const b of d.belege){if(!b?.id||da.has(b.id)||!z.get(d.orte[b.pdf]))continue;await assets.upload(new Blob([z.get(d.orte[b.pdf])],{type:'application/pdf'}),b.pdf);for(const v of b.vorschau||[])if(z.get(d.orte[v]))await assets.upload(new Blob([z.get(d.orte[v])],{type:'image/jpeg'}),v);
+      const{id,...rest}=b;await db.doc('belege/'+id).set(rest);n++}
+    melde(n?`${n} ${n===1?'Beleg':'Belege'} aus der Sicherung übernommen.`:'Alle Belege aus dieser Sicherung sind schon vorhanden.');platz()}
+  catch(x){melde('Nicht eingespielt. '+fehlerText(x),true)}};
+const maleW=()=>$('wL').innerHTML=wEdit.map((w,i)=>`<div class="feld"><label>Stichwort<input id="ww${i}" data-i="${i}" data-f="wort" maxlength="60" value="${esc(w.wort)}" placeholder="z. B. Name der Versicherung"></label><label>Zweck im Dateinamen<input id="wz${i}" data-i="${i}" data-f="zweck" maxlength="60" value="${esc(w.zweck)}" placeholder="z. B. Hausratversicherung"></label><label>Fach<select id="wf${i}" data-i="${i}" data-f="fach">${kats.map(k=>`<option value="${esc(k.id)}"${k.id===w.fach?' selected':''}>${esc(k.name)}</option>`).join('')}</select></label><button type="button" class="weg" style="align-self:end" data-x="${i}">Entfernen</button></div>`).join('');
+const wPlus=()=>{wEdit.push({wort:'',zweck:'',fach:kats[0].id});maleW()};
+$('wEditB').onclick=()=>{wEdit=worte.map(w=>({...w,fach:kats.some(k=>k.id===w.fach)?w.fach:kats[0].id}));if(!wEdit.length)wPlus();maleW();$('wE').textContent='';$('w').showModal()};
+$('wL').oninput=e=>{const d=e.target.dataset;wEdit[d.i][d.f]=e.target.value};
+$('wL').onclick=e=>{if(e.target.dataset.x){wEdit.splice(+e.target.dataset.x,1);maleW()}};
+$('wNeu').onclick=()=>{wPlus();$('ww'+(wEdit.length-1)).focus()};$('wAb').onclick=()=>$('w').close();
+$('wOk').onclick=async()=>{const l=wEdit.map(w=>({wort:w.wort.trim(),zweck:w.zweck.trim(),fach:w.fach})).filter(w=>w.wort||w.zweck);if(l.some(w=>w.wort.length<3)){$('wE').textContent='Jedes Stichwort braucht mindestens 3 Buchstaben.';return}
+  try{await db.doc('einstellungen/worte').set({liste:l});$('w').close()}catch(e){$('wE').textContent=fehlerText(e)}};
+
+/* ---------- Start ---------- */
+const platz=async()=>{try{const e=await navigator.storage.estimate();$('platz').textContent=`Auf diesem Handy belegt: ${mb(e.usage)}`}catch{}};
+({db,assets}=Lokal);sample=true;male();
+{
+  const weh=e=>melde('Die Belege konnten nicht geladen werden. '+fehlerText(e),true);
+  db.collection('belege').onSnapshot(s=>{belege=s.docs.map(d=>({...d.data(),id:d.id}));geladen=true;male();maleSicher()},weh);
+  db.doc('einstellungen/faecher').onSnapshot(s=>{katsDa=true;const l=s.exists&&s.data().liste;kats=l?.length?l:STD;male()},weh);
+  db.doc('einstellungen/worte').onSnapshot(s=>worte=s.exists?s.data().liste:[],weh);
+  db.doc('einstellungen/sicherung').onSnapshot(s=>{sicher=s.exists?s.data():{};maleSicher()},weh);
+  platz();
+  navigator.serviceWorker?.register('sw.js').catch(()=>{});
+  let frage;addEventListener('beforeinstallprompt',e=>{e.preventDefault();frage=e;$('inst').hidden=false});
+  $('inst').onclick=async()=>{$('inst').hidden=true;await frage.prompt()};
+  addEventListener('appinstalled',()=>$('inst').hidden=true);
+}
+}
+</script>
+</body>
+</html>
