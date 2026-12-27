@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" class="zu">
 <head>
 <meta charset="utf-8">
 <title>Belegmappe</title>
@@ -22,6 +22,10 @@ input:not([type=file]),select{width:100%;min-height:46px;border:1px solid var(--
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .mut{color:var(--mut);font-size:14px}.err{color:var(--red);margin:0}.err:empty{display:none}
 [hidden]{display:none!important}
+.zu,.zu body{background:var(--band)}.zu body>:not(#z){visibility:hidden!important}.zu body>:not(#z) *{visibility:hidden!important}
+#z{width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;background:var(--band);color:#fff}#z::backdrop{background:var(--band)}
+#z .in{min-height:100%;align-content:center;justify-items:stretch;max-width:380px;margin:auto}#z img{width:96px;height:96px;justify-self:center}#z h2{text-align:center}#z label,#e label{display:grid;gap:4px;font-size:14px;font-weight:500}
+#z input{background:#fff;color:#14110f;border-color:#fff}#z button{background:transparent;color:#fff;border-color:#ffffff80}#z #zF{background:#fff;color:#1d2bd8;min-height:60px;font-size:18px;font-weight:600}#z .err{color:#ffd0d0}#z form{display:grid;gap:12px;margin-top:12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -81,6 +85,7 @@ main{padding-block:28px 56px}
 <ul id="liste"></ul>
 <p id="leer" hidden></p>
 <section id="hilf">
+<div><h2>Zugangssperre</h2><p id="zStand"></p><div class="zeile"><button type="button" id="zAn">Sperre einrichten</button><button type="button" id="zJetzt" hidden>Jetzt sperren</button></div></div>
 <div><h2>Sicherung</h2><p id="sStand"></p><div class="zeile"><button type="button" class="prim" id="sMach">Sicherung erstellen</button><label class="btn">Sicherung einspielen<input type="file" id="sLies" accept=".zip,application/zip"></label></div><p class="mut">Die Belege liegen nur auf diesem Handy. Lege die Sicherung deshalb regelmäßig woanders ab, zum Beispiel auf dem Computer.</p></div>
 <div><h2>Stichwörter</h2><p>Kommt ein Stichwort in der Rechnung vor, schlägt die App das Fach und den Namen dafür vor.</p><button type="button" id="wEditB">Eigene Stichwörter bearbeiten</button></div>
 </section>
@@ -147,6 +152,22 @@ dialog::backdrop{background:#0009}
 <p class="err" id="kE" role="alert"></p>
 <div class="zeile"><button type="button" class="prim" id="kOk">Speichern</button><button type="button" id="kAb">Abbrechen</button></div>
 </div></dialog>
+<dialog id="z" aria-labelledby="zT" closedby="none"><div class="in">
+<img src="symbol-192.png" alt=""><h2 id="zT">Belegmappe ist gesperrt</h2>
+<button type="button" id="zF">Mit Fingerabdruck entsperren</button>
+<p class="err" id="zE" role="alert"></p>
+<form id="zForm"><label>Zugangscode<input id="zC" type="password" autocomplete="off"></label><button id="zO">Mit Code entsperren</button></form>
+<button type="button" id="zA" hidden>Abbrechen</button>
+</div></dialog>
+<dialog id="e" aria-labelledby="eT"><form class="in" id="eForm">
+<h2 id="eT">Sperre einrichten</h2>
+<p style="margin:0">Wähle zuerst einen Zugangscode. Er ist der Ersatz, falls der Fingerabdruck nicht klappt. Danach fragt dein Handy nach dem Fingerabdruck.</p>
+<label>Zugangscode, mindestens 6 Zeichen<input id="eC1" type="password" autocomplete="off"></label>
+<label>Zugangscode wiederholen<input id="eC2" type="password" autocomplete="off"></label>
+<p style="margin:0"><b>Schreib dir den Code auf.</b> Er lässt sich nicht zurücksetzen. Klappen Fingerabdruck und Code nicht mehr, kommst du nur über eine Sicherung wieder an die Belege.</p>
+<p class="err" id="eE" role="alert"></p>
+<div class="zeile"><button class="prim" id="eO">Weiter zum Fingerabdruck</button><button type="button" id="eAb">Abbrechen</button></div>
+</form></dialog>
 <dialog id="f" aria-labelledby="fT"><div class="in">
 <h2 id="fT">Fahrt eintragen</h2>
 <div class="feld"><label class="w">Abfahrtsadresse<input id="fStart" maxlength="120" list="orte" autocomplete="off" placeholder="Straße, Ort"></label>
@@ -174,6 +195,7 @@ dialog::backdrop{background:#0009}
 </div></dialog>
 <script src="pdf-lib.min.js"></script>
 <script src="lokal.js"></script>
+<script src="sperre.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -443,7 +465,7 @@ zwei($('fWeg'),'Endgültig löschen?',async()=>{try{await db.doc('fahrten/'+fOff
 /* ---------- Start ---------- */
 const platz=async()=>{try{const e=await navigator.storage.estimate();$('platz').textContent=`Auf diesem Handy belegt: ${mb(e.usage)}`}catch{}};
 ({db,assets}=Lokal);sample=true;male();
-{
+Sperre.beginn(()=>{
   const weh=e=>melde('Die Belege konnten nicht geladen werden. '+fehlerText(e),true);
   db.collection('belege').onSnapshot(s=>{belege=s.docs.map(d=>({...d.data(),id:d.id}));geladen=true;male();maleSicher()},weh);
   db.collection('fahrten').onSnapshot(s=>{fahrten=s.docs.map(d=>({...d.data(),id:d.id}));male();maleSicher()},weh);
@@ -456,7 +478,7 @@ const platz=async()=>{try{const e=await navigator.storage.estimate();$('platz').
   let frage;addEventListener('beforeinstallprompt',e=>{e.preventDefault();frage=e;$('inst').hidden=false});
   $('inst').onclick=async()=>{$('inst').hidden=true;await frage.prompt()};
   addEventListener('appinstalled',()=>$('inst').hidden=true);
-}
+});
 }
 </script>
 </body>

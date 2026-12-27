@@ -1,7 +1,7 @@
 // Hält das Programm auf dem Handy bereit, damit es auch ohne Internet startet.
 // Belege laufen hier nicht durch, sie liegen in der Datenbank des Browsers.
-const V = 'belegmappe-5';
-const KERN = ['./', 'index.html', 'lokal.js', 'manifest.json', 'symbol-192.png', 'symbol-512.png', 'symbol-voll-512.png', 'pdf-lib.min.js'];
+const V = 'belegmappe-6';
+const KERN = ['./', 'index.html', 'lokal.js', 'sperre.js', 'manifest.json', 'symbol-192.png', 'symbol-512.png', 'symbol-voll-512.png', 'pdf-lib.min.js'];
 const LESEN = ['deu.traineddata', 'pdf.min.mjs', 'pdf.worker.min.mjs',
   'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
   'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
