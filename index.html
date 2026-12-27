@@ -55,13 +55,13 @@ header option{color:#14110f;background:#fff}
 main{padding-block:28px 56px}
 .kopf{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
 #fach{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 12px;margin-bottom:40px}
-.tray{display:grid;grid-template-rows:1fr;align-items:stretch;justify-content:stretch;position:relative;border:0;background:none;padding:38px 0 0;text-align:left;font-weight:400}
+.tray{display:grid;grid-template-rows:1fr;--line:light-dark(#aeb3bf,#5a5f78);align-items:stretch;justify-content:stretch;position:relative;border:0;background:none;padding:38px 0 0;text-align:left;font-weight:400}
 .tray i{position:absolute;height:40px;background:var(--paper);border:1px solid var(--line);border-bottom:0;border-radius:2px 2px 0 0}
-.tray span{display:block;position:relative;background:var(--soft);border-top:4px solid var(--line);border-radius:0 0 8px 8px;padding:12px 14px 14px;min-height:112px}
-.tray[aria-pressed=true] span{background:var(--band);color:#fff;border-color:var(--band)}
+.tray span{display:block;position:relative;background:var(--f,var(--soft));color:var(--t,var(--ink));border-top:5px solid color-mix(in srgb,var(--f,var(--line)) 78%,#000);height:100%;border-radius:0 0 8px 8px;padding:12px 14px 14px;min-height:112px}
+.tray[aria-pressed=true] span{outline:3px solid var(--ink);outline-offset:3px}
 .tray b{display:block;font-weight:600;line-height:1.25;overflow-wrap:anywhere;hyphens:auto}
 .tray strong{display:block;font:500 24px/1.2 Georgia,serif;margin-top:8px}
-.tray small{font-size:14px;opacity:.85}
+.tray small{font-size:14px}
 .tray.neu span{border-color:#ff9d00}
 #tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:8px}
 #liste{list-style:none;margin:0;padding:0}
@@ -74,7 +74,7 @@ main{padding-block:28px 56px}
 #leer{background:var(--soft);border-radius:8px;padding:28px 20px;text-align:center}
 </style>
 <main class="wrap">
-<div class="kopf"><h2>Fächer</h2><button id="katEdit" type="button">Fächer bearbeiten</button></div>
+<div class="kopf"><h2>Fächer</h2><button id="katEdit" type="button">Fächer und Farben</button></div>
 <div id="fach"></div>
 <div class="kopf"><h2 id="listT">Alle Belege</h2><button id="alle" type="button" hidden>Alle zeigen</button></div>
 <section id="fa" hidden>
@@ -103,8 +103,8 @@ dialog::backdrop{background:#0009}
 .pdf{height:150px;width:120px;border:1px solid var(--line);background:var(--paper);color:#14110f;display:grid;place-items:center;text-align:center;padding:8px;font-size:13px;overflow:hidden;overflow-wrap:anywhere}
 .fig{display:flex;gap:6px}.fig button{padding:6px 12px;font-size:14px;min-height:44px}
 .kats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.kats button{min-height:60px;background:var(--soft);border-color:transparent;font-weight:600;overflow-wrap:anywhere;hyphens:auto;padding-inline:8px}
-.kats button[aria-pressed=true],.cap2 .kats button:not(:disabled):active{background:var(--band);color:#fff}
+.kats button{min-height:60px;background:var(--f);color:var(--t);border-color:transparent;font-weight:600;overflow-wrap:anywhere;hyphens:auto;padding-inline:8px}
+.kats button[aria-pressed=true],.kats .vor{outline:3px solid var(--ink);outline-offset:2px}
 .feld{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.feld .w{grid-column:1/-1}
 .feld label{font-size:14px;font-weight:500;display:grid;gap:4px}
 .zeile{display:flex;flex-wrap:wrap;gap:10px}.zeile>*{flex:1 1 150px;position:relative}
@@ -114,7 +114,11 @@ dialog::backdrop{background:#0009}
 .lies button{flex:none;padding:6px 12px;font-size:14px;min-height:44px}
 .name{margin:0;font-size:14px;color:var(--mut);overflow-wrap:anywhere}.name b{color:var(--ink);font-weight:600}
 .kats button{flex-direction:column;gap:0}.kats small{font-weight:500;font-size:13px}
-.kats .vor{border:2px solid var(--blue)}
+.kats{gap:12px}
+#liste button{border-left:6px solid var(--f,var(--line));padding-left:12px}
+.kr{grid-template-columns:48px minmax(0,1fr) auto}.kr .fb{padding:0;min-height:46px;background:var(--f);border:2px solid color-mix(in srgb,var(--f) 70%,#000)}
+.pal{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px;padding:4px 0 10px}.pal button{padding:0;min-height:44px;background:var(--f);border:0}.pal button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.pal label{grid-column:1/-1;display:flex;align-items:center;gap:12px;font-size:15px}.pal input{width:64px!important;padding:4px!important;flex:none}
 </style>
 <dialog id="n" class="cap2" aria-labelledby="nT"><div class="in">
 <h2 id="nT">Neuer Beleg</h2>
@@ -146,9 +150,9 @@ dialog::backdrop{background:#0009}
 <div class="zeile"><button type="button" class="prim" id="dOk">Speichern und schließen</button><button type="button" id="dAb">Abbrechen</button><button type="button" class="weg" id="dWeg">Beleg löschen</button></div>
 </div></dialog>
 <dialog id="k" aria-labelledby="kT"><div class="in">
-<h2 id="kT">Fächer bearbeiten</h2><div id="kL" style="display:grid;gap:10px"></div>
+<h2 id="kT">Fächer und Farben</h2><div id="kL" style="display:grid;gap:10px"></div>
 <button type="button" id="kNeu">Fach hinzufügen</button>
-<p class="mut" style="margin:0">Ein Fach lässt sich entfernen, sobald kein Beleg mehr darin liegt.</p>
+<p class="mut" style="margin:0">Tippe auf das farbige Feld, um die Farbe zu ändern. Ein Fach lässt sich entfernen, sobald kein Beleg mehr darin liegt.</p>
 <p class="err" id="kE" role="alert"></p>
 <div class="zeile"><button type="button" class="prim" id="kOk">Speichern</button><button type="button" id="kAb">Abbrechen</button></div>
 </div></dialog>
@@ -212,6 +216,13 @@ let kats=STD, katsDa=false, belege=[], geladen=false, filter=null, db,assets, se
 let jahr=String(new Date().getFullYear());
 try{jahr=localStorage.getItem('jahr')||jahr}catch{}
 
+// Farben der Fächer; die Schrift wird je nach Helligkeit dunkel oder weiß
+const PAL=['#c2410c','#dc2626','#db2777','#a21caf','#7c3aed','#2563eb','#0284c7','#0f766e','#15803d','#84cc16','#f2b01e','#7c4a2d','#4b5563','#f9a8d4','#7dd3fc','#86efac'];
+const STDF={haus:'#c2410c',versich:'#0f766e',handwerk:'#f2b01e',unterricht:'#7c3aed',fahrt:'#0284c7',spende:'#db2777',sonst:'#4b5563'};
+const FARBE=/^#[0-9a-f]{6}$/i;
+const farbe=k=>FARBE.test(k?.farbe)?k.farbe:STDF[k?.id]||PAL[[...String(k?.id)].reduce((s,c)=>s+c.charCodeAt(0),0)%PAL.length];
+const hell=h=>{const[r,g,b]=[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
+const stil=k=>{const f=farbe(k);return `--f:${f};--t:${1.05/(hell(f)+.05)>=4?'#fff':'#14110f'}`};
 let mT;
 const melde=(t,bleibt)=>{clearTimeout(mT);$('meld').firstElementChild.textContent=t;$('meld').hidden=!t;if(t&&!bleibt)mT=setTimeout(()=>$('meld').hidden=true,9000)};
 const katName=id=>kats.find(k=>k.id===id)?.name||'Ohne Fach';
@@ -232,7 +243,7 @@ const male=()=>{
   if(geladen)$('stand').textContent=l.length?`${l.length} ${l.length===1?'Beleg':'Belege'} für ${jahr}, zusammen ${eur(summe(l))}`:`Noch keine Belege für ${jahr}.`;
   const F=ohne?[{id:'',name:'Noch zuordnen'},...kats]:kats;
   $('fach').innerHTML=F.map(k=>{const x=l.filter(b=>katVon(b)===k.id),n=Math.min(x.length,5);
-    return `<button type="button" class="tray${k.id?'':' neu'}" data-k="${esc(k.id)}" aria-pressed="${filter===k.id}">${Array.from({length:n},(_,i)=>`<i style="top:${32-(n-i)*6}px;left:${6+(n-i)*2}%;right:${5+((n-i)*37)%9}%"></i>`).join('')}<span><b lang="de">${esc(k.name)}</b><strong>${eur(summe(x))}</strong><small>${x.length} ${x.length===1?'Beleg':'Belege'}${k.id==='fahrt'&&fJahr().length?`, ${fJahr().length} ${fJahr().length===1?'Fahrt':'Fahrten'}`:''}</small></span></button>`}).join('');
+    return `<button type="button" class="tray${k.id?'':' neu'}" data-k="${esc(k.id)}"${k.id?` style="${stil(k)}"`:''} aria-pressed="${filter===k.id}">${Array.from({length:n},(_,i)=>`<i style="top:${32-(n-i)*6}px;left:${6+(n-i)*2}%;right:${5+((n-i)*37)%9}%"></i>`).join('')}<span><b lang="de">${esc(k.name)}</b><strong>${eur(summe(x))}</strong><small>${x.length} ${x.length===1?'Beleg':'Belege'}${k.id==='fahrt'&&fJahr().length?`, ${fJahr().length} ${fJahr().length===1?'Fahrt':'Fahrten'}`:''}</small></span></button>`}).join('');
   maleListe();
 };
 const zahl=(n,k=1)=>n.toLocaleString('de-DE',{maximumFractionDigits:k});
@@ -252,7 +263,7 @@ const maleListe=()=>{
   $('listT').textContent=filter===null?'Alle Belege':filter===''?'Noch zuordnen':katName(filter);
   $('alle').hidden=filter===null; $('tools').hidden=!imJahr().length&&!fJahr().length; $('sammel').disabled=!s.length&&!fs.length;
   $('sammel').textContent=s.length&&fs.length?'Belege und Fahrten als ein PDF verschicken':fs.length?'Fahrtenliste als PDF verschicken':s.length>1?`${s.length} Belege als ein PDF verschicken`:'Als ein PDF verschicken';
-  $('liste').innerHTML=s.map(b=>`<li><button type="button" data-b="${esc(b.id)}">${b.vorschau?.[0]?`<img class="th" loading="lazy" alt="" data-blob="${esc(b.vorschau[0])}">`:'<span class="th">PDF</span>'}<span><b lang="de" style="hyphens:auto">${esc(b.titel||titel({...b,firma:b.titel?b.firma:""}))}</b><span class="mut">${b.firma?esc(b.firma)+"<br>":""}${dat(b.datum)}, ${esc(katName(b.kat))}</span></span><span>${b.betrag!=null?eur(b.betrag):''}</span></button></li>`).join('');
+  $('liste').innerHTML=s.map(b=>`<li><button type="button" data-b="${esc(b.id)}"${katVon(b)?` style="${stil(kats.find(k=>k.id===b.kat))}"`:''}>${b.vorschau?.[0]?`<img class="th" loading="lazy" alt="" data-blob="${esc(b.vorschau[0])}">`:'<span class="th">PDF</span>'}<span><b lang="de" style="hyphens:auto">${esc(b.titel||titel({...b,firma:b.titel?b.firma:""}))}</b><span class="mut">${b.firma?esc(b.firma)+"<br>":""}${dat(b.datum)}, ${esc(katName(b.kat))}</span></span><span>${b.betrag!=null?eur(b.betrag):''}</span></button></li>`).join('');
   Lokal.bilder($('liste'));
   $('leer').hidden=!geladen||!!s.length;
   $('leer').textContent=$('suche').value?'Kein Beleg passt zu dieser Suche.':filter?'In diesem Fach liegt noch nichts.':'Fotografiere deine erste Rechnung. Sie wird automatisch zum PDF, Die App erkennt Zweck, Betrag und Datum, und du tippst nur noch das Fach an.';
@@ -274,7 +285,7 @@ const fuelle=(x,a,frei)=>{const v={Titel:a.titel,Firma:a.firma,Betrag:a.betrag!=
 const fehlend=a=>[['Zweck',a.titel],['Firma',a.firma],['Betrag',a.betrag!=null],['Datum',a.datum]].filter(f=>!f[1]).map(f=>f[0]);
 const leseFehler=e=>e?.code==='offline'?'Die Texterkennung ist noch nicht auf dem Handy. Öffne die App einmal mit Internet. Die Angaben kannst du selbst eintragen.':'Der Beleg konnte nicht gelesen werden. Du kannst die Angaben selbst eintragen.';
 const leseStand=(t,knopf)=>{$('nL').hidden=!t;$('nLt').textContent=t;$('nLb').hidden=!knopf;$('nLb').textContent=knopf||''};
-const maleNK=()=>$('nK').innerHTML=kats.map(k=>`<button type="button" lang="de" data-k="${esc(k.id)}"${k.id===vorschlag?' class="vor"':''}>${esc(k.name)}${k.id===vorschlag?'<small>Vorschlag</small>':''}</button>`).join('');
+const maleNK=()=>$('nK').innerHTML=kats.map(k=>`<button type="button" lang="de" data-k="${esc(k.id)}" style="${stil(k)}"${k.id===vorschlag?' class="vor"':''}>${esc(k.name)}${k.id===vorschlag?'<small>Vorschlag</small>':''}</button>`).join('');
 const lies=()=>{
   stopp?.abort();if(!sample)return;
   const bilder=seiten.flatMap(s=>s.pdf?(s.text.replace(/\s/g,'').length<60?s.bilder:[]):[s.blob]),text=seiten.map(s=>s.text||'').join('\n');
@@ -383,7 +394,7 @@ $('fach').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;filter=f
 $('liste').onclick=e=>{const x=e.target.closest('[data-b]');if(!x)return;const b=offen=belege.find(q=>q.id===x.dataset.b);dKat=katVon(b);
   $('dT').textContent=titel(b);$('dE').textContent='';$('dLt').hidden=true;$('dLies').hidden=!sample;$('dTitel').value=b.titel||'';$('dFirma').value=b.firma||'';$('dBetrag').value=b.betrag!=null?(b.betrag/100).toFixed(2).replace('.',','):'';$('dDatum').value=b.datum;zeigName('d');
   $('dB').innerHTML=b.vorschau?.length?b.vorschau.map((v,i)=>`<figure><img alt="Seite ${i+1}" data-blob="${esc(v)}"></figure>`).join(''):'<figure><div class="pdf">PDF-Datei<br>ohne Vorschau</div></figure>';Lokal.bilder($('dB'));maleDK();$('d').showModal();$('d').scrollTop=0};
-const maleDK=()=>$('dK').innerHTML=kats.map(k=>`<button type="button" lang="de" data-k="${esc(k.id)}" aria-pressed="${k.id===dKat}">${esc(k.name)}</button>`).join('');
+const maleDK=()=>$('dK').innerHTML=kats.map(k=>`<button type="button" lang="de" data-k="${esc(k.id)}" style="${stil(k)}" aria-pressed="${k.id===dKat}">${esc(k.name)}</button>`).join('');
 $('dK').onclick=e=>{const b=e.target.closest('button');if(b){dKat=b.dataset.k;maleDK()}};
 $('dAb').onclick=()=>$('d').close();
 $('dOk').onclick=async()=>{const c=cent($('dBetrag').value);if(c===undefined){$('dE').textContent='Der Betrag ist nicht lesbar. Beispiel: 24,90';return}
@@ -395,13 +406,14 @@ $('dPdf').onclick=async()=>{const b=offen,x=$('dPdf');x.disabled=true;$('dE').te
 zwei($('dWeg'),'Endgültig löschen?',async()=>{const b=offen;try{await db.doc('belege/'+b.id).delete();$('d').close();melde('Beleg gelöscht.');for(const i of[b.pdf,...(b.vorschau||[])])await assets.delete(i).catch(()=>{});platz()}catch(e){$('dE').textContent=fehlerText(e)}});
 $('sammel').onclick=async()=>{const l=sicht(),F=fSicht(),x=$('sammel'),name=filter===null?'Alle Fächer':$('listT').textContent;x.disabled=true;
   try{const r=await sammelPdf(l,name,i=>x.textContent=`Beleg ${i} von ${l.length} …`,F);sichere(sauber(`Belege_${jahr}_${name}`)+'.pdf',r.blob);if(r.fehlt.length)melde('Diese geschützten PDFs fehlen im Sammel-PDF, bitte einzeln verschicken: '+r.fehlt.join(', '),true)}catch(e){melde(fehlerText(e))}maleListe()};
-const maleK=()=>$('kL').innerHTML=kEdit.map((k,i)=>`<div class="kr"><input id="kat${i}" data-i="${i}" maxlength="40" aria-label="Name des Fachs" value="${esc(k.name)}"><button type="button" class="weg" data-x="${i}"${belege.some(b=>b.kat===k.id)?' disabled':''}>Entfernen</button></div>`).join('');
-$('katEdit').onclick=()=>{if(!katsDa){melde('Der Speicher ist noch nicht verbunden. Bitte kurz warten.');return}kEdit=kats.map(k=>({...k}));$('kE').textContent='';maleK();$('k').showModal()};
-$('kL').oninput=e=>kEdit[e.target.dataset.i].name=e.target.value;
-$('kL').onclick=e=>{if(e.target.dataset.x){kEdit.splice(+e.target.dataset.x,1);maleK()}};
-$('kNeu').onclick=()=>{kEdit.push({id:neuId(),name:''});maleK();$('kat'+(kEdit.length-1)).focus()};
+let palOffen=-1;
+const maleK=()=>$('kL').innerHTML=kEdit.map((k,i)=>`<div class="kr" style="${stil(k)}"><button type="button" class="fb" data-fb="${i}" aria-expanded="${palOffen===i}" aria-label="Farbe für ${esc(k.name||'neues Fach')} ändern"></button><input id="kat${i}" data-i="${i}" maxlength="40" aria-label="Name des Fachs" value="${esc(k.name)}"><button type="button" class="weg" data-x="${i}"${belege.some(b=>b.kat===k.id)?' disabled':''}>Entfernen</button>${palOffen===i?`<div class="pal">${PAL.map(f=>`<button type="button" data-f="${f}" data-i="${i}" style="--f:${f}" aria-label="Farbe ${f}" aria-pressed="${farbe(k)===f}"></button>`).join('')}<label><input type="color" id="eigen${i}" data-c="${i}" value="${farbe(k)}">Eigene Farbe mischen</label></div>`:''}</div>`).join('');
+$('katEdit').onclick=()=>{if(!katsDa){melde('Der Speicher ist noch nicht verbunden. Bitte kurz warten.');return}palOffen=-1;kEdit=kats.map(k=>({...k}));$('kE').textContent='';maleK();$('k').showModal()};
+$('kL').oninput=e=>{const x=e.target;if(x.dataset.c){kEdit[x.dataset.c].farbe=x.value;x.closest('.kr').style.setProperty('--f',x.value)}else kEdit[x.dataset.i].name=x.value};
+$('kL').onclick=e=>{const d=e.target.dataset;if(d.x){kEdit.splice(+d.x,1);palOffen=-1;maleK()}else if(d.fb){palOffen=palOffen===+d.fb?-1:+d.fb;maleK()}else if(d.f){kEdit[d.i].farbe=d.f;palOffen=-1;maleK()}};
+$('kNeu').onclick=()=>{palOffen=-1;kEdit.push({id:neuId(),name:'',farbe:PAL.find(f=>!kEdit.some(k=>farbe(k)===f))||PAL[0]});maleK();$('kat'+(kEdit.length-1)).focus()};
 $('kAb').onclick=()=>$('k').close();
-$('kOk').onclick=async()=>{const l=kEdit.map(k=>({id:k.id,name:k.name.trim()}));if(!l.length||l.some(k=>!k.name)){$('kE').textContent='Jedes Fach braucht einen Namen.';return}
+$('kOk').onclick=async()=>{const l=kEdit.map(k=>({id:k.id,name:k.name.trim(),farbe:farbe(k)}));if(!l.length||l.some(k=>!k.name)){$('kE').textContent='Jedes Fach braucht einen Namen.';return}
   try{await db.doc('einstellungen/faecher').set({liste:l,v:3});$('k').close()}catch(e){$('kE').textContent=fehlerText(e)}};
 
 /* ---------- Teilen, Stichwörter, Sicherung ---------- */
@@ -421,7 +433,7 @@ $('sMach').onclick=async()=>{const b=$('sMach');b.disabled=true;b.textContent='W
 $('sLies').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;melde('Sicherung wird eingespielt …',true);
   try{const z=await Zip.lies(f),j=z.get('_app/daten.json');if(!j)throw Error('Das ist keine Sicherung der Belegmappe.');const d=JSON.parse(await j.text()),da=new Set(belege.map(b=>b.id));let n=0;
     if(d.app!=='belegmappe'||!Array.isArray(d.belege))throw Error('Das ist keine Sicherung der Belegmappe.');
-    const neu=(d.kats||[]).filter(k=>typeof k?.id==='string'&&typeof k.name==='string'&&!kats.some(q=>q.id===k.id));if(neu.length)await db.doc('einstellungen/faecher').set({liste:[...kats,...neu.map(k=>({id:k.id,name:k.name}))],v:3});
+    const neu=(d.kats||[]).filter(k=>typeof k?.id==='string'&&typeof k.name==='string'&&!kats.some(q=>q.id===k.id));const mitF=(d.kats||[]).filter(k=>FARBE.test(k?.farbe)),fOhne=kats.some(k=>!k.farbe&&mitF.some(q=>q.id===k.id));if(neu.length||fOhne)await db.doc('einstellungen/faecher').set({liste:[...kats.map(k=>k.farbe?k:{...k,farbe:mitF.find(q=>q.id===k.id)?.farbe||farbe(k)}),...neu.map(k=>({id:k.id,name:k.name,farbe:farbe(k)}))],v:3});
     if(!worte.length&&Array.isArray(d.worte)&&d.worte.length)await db.doc('einstellungen/worte').set({liste:d.worte.map(w=>({wort:String(w.wort||''),zweck:String(w.zweck||''),fach:String(w.fach||'')}))});
     for(const b of d.belege){if(!b?.id||da.has(b.id)||!z.get(d.orte[b.pdf]))continue;await assets.upload(new Blob([z.get(d.orte[b.pdf])],{type:'application/pdf'}),b.pdf);for(const v of b.vorschau||[])if(z.get(d.orte[v]))await assets.upload(new Blob([z.get(d.orte[v])],{type:'image/jpeg'}),v);
       const{id,...rest}=b;await db.doc('belege/'+id).set(rest);n++}
