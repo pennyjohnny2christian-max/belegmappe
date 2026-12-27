@@ -61,6 +61,8 @@ main{padding-block:28px 56px}
 .tray.neu span{border-color:#ff9d00}
 #tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:8px}
 #liste{list-style:none;margin:0;padding:0}
+#fa{background:var(--soft);border-radius:8px;padding:16px;margin-bottom:22px}#fa h3{margin:0;font-size:19px}#fa .kopf{margin:0}#faS{margin:12px 0 0;font-size:15px}#faL{list-style:none;margin:0;padding:0}#faL button{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:14px 0;display:grid;gap:8px;justify-content:stretch;text-align:left;font-weight:400}.wo{display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 6px}.wo b{font-weight:600;overflow-wrap:anywhere}.ko{display:flex;justify-content:space-between;align-items:end;gap:14px}.ko strong{flex:none;font:500 24px/1.2 Georgia,serif;white-space:nowrap}
+.karte{text-decoration:none}.karte[aria-disabled=true]{opacity:.5;pointer-events:none}.ja{display:flex!important;align-items:center;gap:10px!important;min-height:46px;font-size:16px!important}.ja input{width:22px!important;min-height:22px!important;height:22px;accent-color:#1d2bd8}
 #liste button{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;text-align:left;font-weight:400}
 .th{width:48px;height:62px;border:1px solid var(--line);background:var(--soft);object-fit:cover;object-position:top;display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--mut)}
 #liste b{display:block;font-weight:600;overflow-wrap:anywhere}
@@ -71,6 +73,10 @@ main{padding-block:28px 56px}
 <div class="kopf"><h2>Fächer</h2><button id="katEdit" type="button">Fächer bearbeiten</button></div>
 <div id="fach"></div>
 <div class="kopf"><h2 id="listT">Alle Belege</h2><button id="alle" type="button" hidden>Alle zeigen</button></div>
+<section id="fa" hidden>
+<div class="kopf"><h3>Fahrten</h3><button type="button" class="prim" id="faNeu">Fahrt eintragen</button></div>
+<ul id="faL"></ul><p id="faS"></p>
+</section>
 <div id="tools"><input id="suche" type="search" placeholder="Beleg suchen" aria-label="Beleg suchen"><button class="prim" id="sammel" type="button">Als ein PDF verschicken</button></div>
 <ul id="liste"></ul>
 <p id="leer" hidden></p>
@@ -141,6 +147,19 @@ dialog::backdrop{background:#0009}
 <p class="err" id="kE" role="alert"></p>
 <div class="zeile"><button type="button" class="prim" id="kOk">Speichern</button><button type="button" id="kAb">Abbrechen</button></div>
 </div></dialog>
+<dialog id="f" aria-labelledby="fT"><div class="in">
+<h2 id="fT">Fahrt eintragen</h2>
+<div class="feld"><label class="w">Abfahrtsadresse<input id="fStart" maxlength="120" list="orte" autocomplete="off" placeholder="Straße, Ort"></label>
+<label class="w">Zieladresse<input id="fZiel" maxlength="120" list="orte" autocomplete="off" placeholder="Straße, Ort"></label></div><datalist id="orte"></datalist>
+<a class="btn prim karte" id="fMaps" target="_blank" rel="noopener">Entfernung in Google Maps ansehen</a>
+<div class="feld"><label class="w">Entfernung aus Google Maps in km (einfache Strecke)<input id="fKm" inputmode="decimal" autocomplete="off" placeholder="z. B. 23,4"></label>
+<label class="w">Zweck der Fahrt<input id="fZweck" maxlength="60" autocomplete="off" placeholder="z. B. Fortbildung"></label>
+<label class="w">Art der Fahrt<select id="fArt"><option value="dienst">Dienstfahrt oder Fortbildung</option><option value="arbeit">Weg zur Arbeit</option></select></label>
+<label>Datum<input id="fDatum" type="date"></label><label><span id="fNt">Wie oft gefahren?</span><input id="fN" type="number" inputmode="numeric" min="1" max="366"></label>
+<label class="w ja" id="fHl"><input id="fHin" type="checkbox">Hin- und Rückfahrt</label></div>
+<p class="name" id="fR"></p><p class="err" id="fE" role="alert"></p>
+<div class="zeile"><button type="button" class="prim" id="fOk">Fahrt speichern</button><button type="button" id="fAb">Abbrechen</button><button type="button" id="fNoch">Nochmal eintragen</button><button type="button" class="weg" id="fWeg">Fahrt löschen</button></div>
+</div></dialog>
 <dialog id="t" aria-labelledby="tT"><div class="in">
 <h2 id="tT"></h2><p class="name"><b id="tN"></b></p>
 <p id="tW" style="margin:0">Viele Postfächer nehmen nur etwa 20 MB an. Verschicke dann lieber jedes Fach einzeln.</p>
@@ -162,8 +181,12 @@ const eur=c=>(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const heute=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dat=s=>s?s.split('-').reverse().join('.'):'';
 const neuId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const STD=[{id:'haus',name:'Hauskosten'},{id:'unterricht',name:'Unterrichtsvorbereitung'},{id:'fahrt',name:'Fahrtkosten'},{id:'sonst',name:'Sonstiges'}];
-let kats=STD, katsDa=false, belege=[], geladen=false, filter=null, db,assets, seiten=[], offen=null, sample=null, lesen=null, stopp=null, vorschlag='', getippt=new Set(), worte=[], sicher={}, wEdit=[], dKat='', kEdit=[];
+const STD=[{id:'haus',name:'Hauskosten'},{id:'versich',name:'Versicherungen'},{id:'handwerk',name:'Handwerkerleistungen'},{id:'unterricht',name:'Unterrichtsvorbereitung'},{id:'fahrt',name:'Fahrtkosten'},{id:'spende',name:'Spenden'},{id:'sonst',name:'Sonstiges'}];
+// Selbst angepasste Fächer aus früheren Versionen einmalig um neue Fächer ergänzen
+const neueFaecher=(l,v)=>{const n=l.map(k=>k.id==='haus'&&k.name==='Hauskosten-Versicherungen'?{...k,name:'Hauskosten'}:k);
+  const dazu=(id,vor)=>{const s=STD.find(k=>k.id===id);if(!n.some(k=>k.id===id||k.name.toLowerCase()===s.name.toLowerCase()))n.splice(vor(n),0,s)},nachHaus=n=>n.findIndex(k=>k.id==='haus')+1;
+  if(!(v>=2))dazu('handwerk',nachHaus);dazu('versich',nachHaus);dazu('spende',n=>{const i=n.findIndex(k=>k.id==='sonst');return i<0?n.length:i});return n};
+let kats=STD, katsDa=false, belege=[], geladen=false, filter=null, db,assets, seiten=[], offen=null, sample=null, lesen=null, stopp=null, vorschlag='', getippt=new Set(), worte=[], sicher={}, wEdit=[], fahrten=[], fOffen=null, dKat='', kEdit=[];
 let jahr=String(new Date().getFullYear());
 try{jahr=localStorage.getItem('jahr')||jahr}catch{}
 
@@ -180,21 +203,33 @@ const sicht=()=>{const q=$('suche').value.trim().toLowerCase();return imJahr().f
 const cent=s=>{s=s.replace(/[€\s]/g,'');if(!s)return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return /^-?\d+(\.\d{1,2})?$/.test(s)?Math.round(+s*100):undefined};
 
 const male=()=>{
-  const J=new Date().getFullYear(), js=[...new Set([String(J),String(J-1),jahr,...belege.map(b=>b.datum.slice(0,4))])].sort().reverse();
+  const J=new Date().getFullYear(), js=[...new Set([String(J),String(J-1),jahr,...belege.map(b=>b.datum.slice(0,4)),...fahrten.map(f=>f.datum.slice(0,4))])].sort().reverse();
   $('jahr').innerHTML=js.map(j=>`<option${j===jahr?' selected':''}>${esc(j)}</option>`).join('');
   const l=imJahr(), ohne=l.filter(b=>!katVon(b)).length;
   if(filter===''&&!ohne||filter&&!kats.some(k=>k.id===filter))filter=null;
   if(geladen)$('stand').textContent=l.length?`${l.length} ${l.length===1?'Beleg':'Belege'} für ${jahr}, zusammen ${eur(summe(l))}`:`Noch keine Belege für ${jahr}.`;
   const F=ohne?[{id:'',name:'Noch zuordnen'},...kats]:kats;
   $('fach').innerHTML=F.map(k=>{const x=l.filter(b=>katVon(b)===k.id),n=Math.min(x.length,5);
-    return `<button type="button" class="tray${k.id?'':' neu'}" data-k="${esc(k.id)}" aria-pressed="${filter===k.id}">${Array.from({length:n},(_,i)=>`<i style="top:${32-(n-i)*6}px;left:${6+(n-i)*2}%;right:${5+((n-i)*37)%9}%"></i>`).join('')}<span><b lang="de">${esc(k.name)}</b><strong>${eur(summe(x))}</strong><small>${x.length} ${x.length===1?'Beleg':'Belege'}</small></span></button>`}).join('');
+    return `<button type="button" class="tray${k.id?'':' neu'}" data-k="${esc(k.id)}" aria-pressed="${filter===k.id}">${Array.from({length:n},(_,i)=>`<i style="top:${32-(n-i)*6}px;left:${6+(n-i)*2}%;right:${5+((n-i)*37)%9}%"></i>`).join('')}<span><b lang="de">${esc(k.name)}</b><strong>${eur(summe(x))}</strong><small>${x.length} ${x.length===1?'Beleg':'Belege'}${k.id==='fahrt'&&fJahr().length?`, ${fJahr().length} ${fJahr().length===1?'Fahrt':'Fahrten'}`:''}</small></span></button>`}).join('');
   maleListe();
 };
+const zahl=(n,k=1)=>n.toLocaleString('de-DE',{maximumFractionDigits:k});
+const fJahr=()=>fahrten.filter(f=>f.datum.slice(0,4)===jahr).sort((a,b)=>b.datum.localeCompare(a.datum)||b.erstellt-a.erstellt);
+const fSicht=()=>(filter===null||filter==='fahrt')&&!$('suche').value.trim()?fJahr():[];
+const fKm=f=>f.km*f.n*(f.art==='arbeit'||!f.hin?1:2);
+// Pauschale in Cent. Arbeitsweg: volle Kilometer der einfachen Strecke, 2022 bis 2025 gestaffelt, ab 2026 einheitlich 38 Cent. Dienstfahrt mit dem Auto: 30 Cent je gefahrenem Kilometer.
+const fGeld=f=>{const j=+f.datum.slice(0,4),k=Math.floor(f.km);if(f.art!=='arbeit')return Math.round(fKm(f)*30);if(j<2022)return null;return(j>=2026?k*38:Math.min(k,20)*30+Math.max(0,k-20)*38)*f.n};
+const fKmT=f=>f.art==='arbeit'?`${zahl(f.km)} km × ${f.n} ${f.n===1?'Tag':'Tage'}`:`${zahl(fKm(f))} km gefahren`;
+const fSatz=f=>f.art!=='arbeit'?`${fArtT(f)}, 0,30 € je km`:+f.datum.slice(0,4)>=2026?'einfache Strecke, 0,38 € je vollem km':'einfache Strecke, 0,30 € je km, ab km 21 0,38 €';
+const fArtT=f=>f.art==='arbeit'?`Arbeitsweg, ${f.n} ${f.n===1?'Tag':'Tage'}`:(f.n>1?f.n+' × ':'')+(f.hin?'Hin- und Rückfahrt':'einfache Fahrt');
+const maleFahrten=()=>{const l=fJahr();$('fa').hidden=!(filter==='fahrt'||filter===null&&l.length);
+  $('faL').innerHTML=l.map(f=>`<li><button type="button" data-f="${esc(f.id)}"><span class="mut">${dat(f.datum)}, ${esc(f.zweck||(f.art==='arbeit'?'Weg zur Arbeit':'Fahrt'))}</span><span class="wo"><span class="mut">Von</span><b>${esc(f.start)}</b><span class="mut">Nach</span><b>${esc(f.ziel)}</b></span><span class="ko"><span>${fKmT(f)}<br><span class="mut">${fSatz(f)}</span></span><strong>${fGeld(f)!=null?eur(fGeld(f)):''}</strong></span></button></li>`).join('');
+  $('faS').textContent=l.length?`Kilometerpauschale zusammen: ${eur(l.reduce((s,f)=>s+(fGeld(f)||0),0))}. Sie ist nicht in der Summe der Belege enthalten.`:'Trage Abfahrt und Ziel ein und sieh die Entfernung in Google Maps nach.'};
 const maleListe=()=>{
-  const s=sicht();
+  const s=sicht(),fs=fSicht();maleFahrten();
   $('listT').textContent=filter===null?'Alle Belege':filter===''?'Noch zuordnen':katName(filter);
-  $('alle').hidden=filter===null; $('tools').hidden=!imJahr().length; $('sammel').disabled=!s.length;
-  $('sammel').textContent=s.length>1?`${s.length} Belege als ein PDF verschicken`:'Als ein PDF verschicken';
+  $('alle').hidden=filter===null; $('tools').hidden=!imJahr().length&&!fJahr().length; $('sammel').disabled=!s.length&&!fs.length;
+  $('sammel').textContent=s.length&&fs.length?'Belege und Fahrten als ein PDF verschicken':fs.length?'Fahrtenliste als PDF verschicken':s.length>1?`${s.length} Belege als ein PDF verschicken`:'Als ein PDF verschicken';
   $('liste').innerHTML=s.map(b=>`<li><button type="button" data-b="${esc(b.id)}">${b.vorschau?.[0]?`<img class="th" loading="lazy" alt="" data-blob="${esc(b.vorschau[0])}">`:'<span class="th">PDF</span>'}<span><b lang="de" style="hyphens:auto">${esc(b.titel||titel({...b,firma:b.titel?b.firma:""}))}</b><span class="mut">${b.firma?esc(b.firma)+"<br>":""}${dat(b.datum)}, ${esc(katName(b.kat))}</span></span><span>${b.betrag!=null?eur(b.betrag):''}</span></button></li>`).join('');
   Lokal.bilder($('liste'));
   $('leer').hidden=!geladen||!!s.length;
@@ -286,7 +321,7 @@ const sichere=(name,data,titel='Dein PDF ist fertig')=>{const f=new File([data],
   let k=false;try{k=!!navigator.canShare?.({files:[f]})}catch{}$('tS').hidden=!k;$('t').showModal()};
 const holPdf=b=>assets.get(b.pdf);
 const win=s=>s.replace(/[^\x20-\x7e\xa0-\xff€–„“”‚‘’]/g,'?');
-const sammelPdf=async(l,name,fort)=>{
+const sammelPdf=async(l,name,fort,F=[])=>{
   const {PDFDocument,StandardFonts,rgb}=lib(),doc=await PDFDocument.create(),f=await doc.embedFont(StandardFonts.Helvetica),fb=await doc.embedFont(StandardFonts.HelveticaBold);
   const kurz=(s,w)=>{s=win(s);if(f.widthOfTextAtSize(s,10)<=w)return s;while(s&&f.widthOfTextAtSize(s+'...',10)>w)s=s.slice(0,-1);return s+'...'};
   let p,y;const seite=()=>{p=doc.addPage([595.28,841.89]);y=780};
@@ -296,7 +331,10 @@ const sammelPdf=async(l,name,fort)=>{
   for(const [n,x] of G){if(y<110)seite();p.drawText(win(n),{x:50,y,size:12,font:fb});y-=20;
     for(const b of x){if(y<60)seite();p.drawText(dat(b.datum),{x:50,y,size:10,font:f});p.drawText(kurz(titel(b),320),{x:120,y,size:10,font:f});re(b.betrag!=null?win(eur(b.betrag)):'ohne Betrag',545,f);y-=16}
     p.drawLine({start:{x:50,y:y+8},end:{x:545,y:y+8},thickness:.5,color:rgb(.6,.6,.6)});y-=6;p.drawText('Summe',{x:120,y,size:10,font:fb});re(win(eur(summe(x))),545,fb);y-=30}
-  if(G.length>1){if(y<60)seite();p.drawText('Gesamt',{x:50,y,size:12,font:fb});re(win(eur(summe(l))),545,fb)}
+  if(G.length>1){if(y<60)seite();p.drawText(F.length?'Gesamt Belege':'Gesamt',{x:50,y,size:12,font:fb});re(win(eur(summe(l))),545,fb);y-=36}
+  if(F.length){if(y<140)seite();p.drawText('Fahrten',{x:50,y,size:12,font:fb});y-=20;
+    for(const x of [...F].reverse()){if(y<80)seite();p.drawText(dat(x.datum),{x:50,y,size:10,font:f});p.drawText(kurz(x.zweck||(x.art==='arbeit'?'Weg zur Arbeit':'Fahrt'),210),{x:120,y,size:10,font:f});re(win(fKmT(x).replace('×','x')),455,f);re(fGeld(x)!=null?win(eur(fGeld(x))):'-',545,f);y-=14;p.drawText(kurz(`${x.start} – ${x.ziel} (${fSatz(x).replace('×','x')})`,425),{x:120,y,size:10,font:f,color:rgb(.35,.35,.35)});y-=19}
+    if(y<70)seite();p.drawText('Pauschale zusammen',{x:120,y,size:10,font:fb});re(win(eur(F.reduce((s,x)=>s+(fGeld(x)||0),0))),545,fb);y-=18;p.drawText(win('Entfernungen laut Google Maps. Beim Arbeitsweg zählt die einfache Strecke, bei Dienstfahrten jeder gefahrene km.'),{x:50,y,size:8,font:f})}
   let i=0;for(const [,x] of G)for(const b of x){fort(++i);const bl=await holPdf(b);
     try{const q=await PDFDocument.load(await bl.arrayBuffer());(await doc.copyPages(q,q.getPageIndices())).forEach(s=>doc.addPage(s))}catch{fehlt.push(titel(b))}}
   return {blob:new Blob([await doc.save()],{type:'application/pdf'}),fehlt}};
@@ -333,8 +371,8 @@ $('dPdf').onclick=async()=>{const b=offen,x=$('dPdf');x.disabled=true;$('dE').te
   try{const q=await lib().PDFDocument.load(await f.arrayBuffer(),{updateMetadata:false});q.setTitle(titel(n));f=new Blob([await q.save()],{type:'application/pdf'})}catch{}
   sichere(dateiname(n),f)}catch(e){$('dE').textContent=fehlerText(e)}x.disabled=false};
 zwei($('dWeg'),'Endgültig löschen?',async()=>{const b=offen;try{await db.doc('belege/'+b.id).delete();$('d').close();melde('Beleg gelöscht.');for(const i of[b.pdf,...(b.vorschau||[])])await assets.delete(i).catch(()=>{});platz()}catch(e){$('dE').textContent=fehlerText(e)}});
-$('sammel').onclick=async()=>{const l=sicht(),x=$('sammel'),name=filter===null?'Alle Fächer':$('listT').textContent;x.disabled=true;
-  try{const r=await sammelPdf(l,name,i=>x.textContent=`Beleg ${i} von ${l.length} …`);sichere(sauber(`Belege_${jahr}_${name}`)+'.pdf',r.blob);if(r.fehlt.length)melde('Diese geschützten PDFs fehlen im Sammel-PDF, bitte einzeln verschicken: '+r.fehlt.join(', '),true)}catch(e){melde(fehlerText(e))}maleListe()};
+$('sammel').onclick=async()=>{const l=sicht(),F=fSicht(),x=$('sammel'),name=filter===null?'Alle Fächer':$('listT').textContent;x.disabled=true;
+  try{const r=await sammelPdf(l,name,i=>x.textContent=`Beleg ${i} von ${l.length} …`,F);sichere(sauber(`Belege_${jahr}_${name}`)+'.pdf',r.blob);if(r.fehlt.length)melde('Diese geschützten PDFs fehlen im Sammel-PDF, bitte einzeln verschicken: '+r.fehlt.join(', '),true)}catch(e){melde(fehlerText(e))}maleListe()};
 const maleK=()=>$('kL').innerHTML=kEdit.map((k,i)=>`<div class="kr"><input id="kat${i}" data-i="${i}" maxlength="40" aria-label="Name des Fachs" value="${esc(k.name)}"><button type="button" class="weg" data-x="${i}"${belege.some(b=>b.kat===k.id)?' disabled':''}>Entfernen</button></div>`).join('');
 $('katEdit').onclick=()=>{if(!katsDa){melde('Der Speicher ist noch nicht verbunden. Bitte kurz warten.');return}kEdit=kats.map(k=>({...k}));$('kE').textContent='';maleK();$('k').showModal()};
 $('kL').oninput=e=>kEdit[e.target.dataset.i].name=e.target.value;
@@ -342,30 +380,31 @@ $('kL').onclick=e=>{if(e.target.dataset.x){kEdit.splice(+e.target.dataset.x,1);m
 $('kNeu').onclick=()=>{kEdit.push({id:neuId(),name:''});maleK();$('kat'+(kEdit.length-1)).focus()};
 $('kAb').onclick=()=>$('k').close();
 $('kOk').onclick=async()=>{const l=kEdit.map(k=>({id:k.id,name:k.name.trim()}));if(!l.length||l.some(k=>!k.name)){$('kE').textContent='Jedes Fach braucht einen Namen.';return}
-  try{await db.doc('einstellungen/faecher').set({liste:l});$('k').close()}catch(e){$('kE').textContent=fehlerText(e)}};
+  try{await db.doc('einstellungen/faecher').set({liste:l,v:3});$('k').close()}catch(e){$('kE').textContent=fehlerText(e)}};
 
 /* ---------- Teilen, Stichwörter, Sicherung ---------- */
 $('tZ').onclick=()=>$('t').close();
 $('tS').onclick=async()=>{try{await navigator.share({files:[fertig],title:fertig.name});$('t').close();gesichert()}catch(e){if(e.name!=='AbortError')$('tE').textContent='Teilen hat nicht geklappt. Speichere die Datei auf dem Handy und hänge sie an die E-Mail an.'}};
 $('tD').onclick=()=>{const u=URL.createObjectURL(fertig),l=document.createElement('a');l.href=u;l.download=fertig.name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);$('t').close();melde(`${fertig.name} liegt in deinen Downloads.`);gesichert()};
 const gesichert=()=>{if(fertig?.type==='application/zip')db.doc('einstellungen/sicherung').set({zeit:Date.now()}).catch(()=>{})};
-const maleSicher=()=>{const n=belege.filter(b=>(b.geaendert||b.erstellt)>(sicher.zeit||0)).length;
-  $('sStand').textContent=!belege.length?'Es gibt noch nichts zu sichern.':!sicher.zeit?'Bisher gibt es noch keine Sicherung.':`Letzte Sicherung am ${new Date(sicher.zeit).toLocaleDateString('de-DE')}. ${n?`Seitdem ${n===1?'ist 1 Beleg':'sind '+n+' Belege'} dazugekommen oder geändert.`:'Alles ist gesichert.'}`;$('sMach').disabled=!belege.length};
+const maleSicher=()=>{const n=[...belege,...fahrten].filter(b=>(b.geaendert||b.erstellt)>(sicher.zeit||0)).length;
+  $('sStand').textContent=!belege.length&&!fahrten.length?'Es gibt noch nichts zu sichern.':!sicher.zeit?'Bisher gibt es noch keine Sicherung.':`Letzte Sicherung am ${new Date(sicher.zeit).toLocaleDateString('de-DE')}. ${n?`Seitdem ${n===1?'ist 1 Eintrag':'sind '+n+' Einträge'} dazugekommen oder geändert.`:'Alles ist gesichert.'}`;$('sMach').disabled=!belege.length&&!fahrten.length};
 $('sMach').onclick=async()=>{const b=$('sMach');b.disabled=true;b.textContent='Wird erstellt …';
   try{const l=[],namen=new Set(),orte={};
     for(const x of belege){const basis=`${x.datum.slice(0,4)}/${sauber(katVon(x)?katName(x.kat):'Ohne Fach')||'Fach'}/${dateiname(x).slice(0,-4)}`;let n=basis+'.pdf';for(let i=2;namen.has(n.toLowerCase());i++)n=`${basis}_${i}.pdf`;namen.add(n.toLowerCase());
       l.push([n,await assets.get(x.pdf)]);orte[x.pdf]=n;for(const v of x.vorschau||[]){orte[v]=`_app/${v}.jpg`;l.push([orte[v],await assets.get(v)])}}
-    l.push(['_app/daten.json',new Blob([JSON.stringify({app:'belegmappe',version:1,belege,kats,worte,orte})])]);
+    l.push(['_app/daten.json',new Blob([JSON.stringify({app:'belegmappe',version:1,belege,fahrten,kats,worte,orte})])]);
     const z=await Zip.schreibe(l);sichere(`Belegmappe_Sicherung_${heute()}.zip`,z,'Deine Sicherung ist fertig')}
   catch(e){melde('Die Sicherung wurde nicht erstellt. '+fehlerText(e),true)}b.textContent='Sicherung erstellen';b.disabled=false};
 $('sLies').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;melde('Sicherung wird eingespielt …',true);
   try{const z=await Zip.lies(f),j=z.get('_app/daten.json');if(!j)throw Error('Das ist keine Sicherung der Belegmappe.');const d=JSON.parse(await j.text()),da=new Set(belege.map(b=>b.id));let n=0;
     if(d.app!=='belegmappe'||!Array.isArray(d.belege))throw Error('Das ist keine Sicherung der Belegmappe.');
-    const neu=(d.kats||[]).filter(k=>typeof k?.id==='string'&&typeof k.name==='string'&&!kats.some(q=>q.id===k.id));if(neu.length)await db.doc('einstellungen/faecher').set({liste:[...kats,...neu.map(k=>({id:k.id,name:k.name}))]});
+    const neu=(d.kats||[]).filter(k=>typeof k?.id==='string'&&typeof k.name==='string'&&!kats.some(q=>q.id===k.id));if(neu.length)await db.doc('einstellungen/faecher').set({liste:[...kats,...neu.map(k=>({id:k.id,name:k.name}))],v:3});
     if(!worte.length&&Array.isArray(d.worte)&&d.worte.length)await db.doc('einstellungen/worte').set({liste:d.worte.map(w=>({wort:String(w.wort||''),zweck:String(w.zweck||''),fach:String(w.fach||'')}))});
     for(const b of d.belege){if(!b?.id||da.has(b.id)||!z.get(d.orte[b.pdf]))continue;await assets.upload(new Blob([z.get(d.orte[b.pdf])],{type:'application/pdf'}),b.pdf);for(const v of b.vorschau||[])if(z.get(d.orte[v]))await assets.upload(new Blob([z.get(d.orte[v])],{type:'image/jpeg'}),v);
       const{id,...rest}=b;await db.doc('belege/'+id).set(rest);n++}
-    melde(n?`${n} ${n===1?'Beleg':'Belege'} aus der Sicherung übernommen.`:'Alle Belege aus dieser Sicherung sind schon vorhanden.');platz()}
+    const fda=new Set(fahrten.map(x=>x.id));let m=0;for(const x of d.fahrten||[]){if(!x?.id||fda.has(x.id)||!/^\d{4}-\d\d-\d\d$/.test(x.datum)||!(x.km>0)||!(x.n>0))continue;const{id,...rest}=x;await db.doc('fahrten/'+id).set(rest);m++}
+    melde(n+m?`Übernommen: ${n} ${n===1?'Beleg':'Belege'}${m?` und ${m} ${m===1?'Fahrt':'Fahrten'}`:''}.`:'Alle Einträge aus dieser Sicherung sind schon vorhanden.');platz()}
   catch(x){melde('Nicht eingespielt. '+fehlerText(x),true)}};
 const maleW=()=>$('wL').innerHTML=wEdit.map((w,i)=>`<div class="feld"><label>Stichwort<input id="ww${i}" data-i="${i}" data-f="wort" maxlength="60" value="${esc(w.wort)}" placeholder="z. B. Name der Versicherung"></label><label>Zweck im Dateinamen<input id="wz${i}" data-i="${i}" data-f="zweck" maxlength="60" value="${esc(w.zweck)}" placeholder="z. B. Hausratversicherung"></label><label>Fach<select id="wf${i}" data-i="${i}" data-f="fach">${kats.map(k=>`<option value="${esc(k.id)}"${k.id===w.fach?' selected':''}>${esc(k.name)}</option>`).join('')}</select></label><button type="button" class="weg" style="align-self:end" data-x="${i}">Entfernen</button></div>`).join('');
 const wPlus=()=>{wEdit.push({wort:'',zweck:'',fach:kats[0].id});maleW()};
@@ -376,13 +415,40 @@ $('wNeu').onclick=()=>{wPlus();$('ww'+(wEdit.length-1)).focus()};$('wAb').onclic
 $('wOk').onclick=async()=>{const l=wEdit.map(w=>({wort:w.wort.trim(),zweck:w.zweck.trim(),fach:w.fach})).filter(w=>w.wort||w.zweck);if(l.some(w=>w.wort.length<3)){$('wE').textContent='Jedes Stichwort braucht mindestens 3 Buchstaben.';return}
   try{await db.doc('einstellungen/worte').set({liste:l});$('w').close()}catch(e){$('wE').textContent=fehlerText(e)}};
 
+/* ---------- Fahrten ---------- */
+const fWerte=()=>({start:$('fStart').value.trim(),ziel:$('fZiel').value.trim(),kmT:$('fKm').value,zweck:$('fZweck').value.trim(),art:$('fArt').value,datum:$('fDatum').value,n:$('fN').value,hin:$('fHin').checked});
+const fZahl=t=>{t=t.toLowerCase().replace(/km|\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const k=/^\d+(\.\d+)?$/.test(t)?Math.round(+t*10)/10:0;return k>0&&k<5000?k:0};
+const fZeig=()=>{const w=fWerte(),a=$('fMaps'),ok=w.start&&w.ziel,arb=w.art==='arbeit';
+  a.setAttribute('aria-disabled',!ok);if(ok)a.href='https://www.google.com/maps/dir/?'+new URLSearchParams({api:1,origin:w.start,destination:w.ziel,travelmode:'driving'});else a.removeAttribute('href');
+  $('fHl').hidden=arb;$('fNt').textContent=arb?'An wie vielen Tagen?':'Wie oft gefahren?';
+  const f={...w,km:fZahl(w.kmT),n:+w.n||1,datum:w.datum||heute()},g=f.km?fGeld(f):null;$('fR').textContent=!f.km?'':g==null?'':arb?`Entfernungspauschale: ${eur(g)}`:`${zahl(fKm(f))} km gefahren, Kilometerpauschale: ${eur(g)}`};
+// Entwurf merken, falls Android die App schließt, während Google Maps offen ist
+const fMerk=()=>{try{localStorage.setItem('fahrtEntwurf',JSON.stringify({id:fOffen,w:fWerte()}))}catch{}};
+const fZu=()=>{try{localStorage.removeItem('fahrtEntwurf')}catch{}$('f').close()};
+const fAuf=(w,id)=>{fOffen=id||null;$('fT').textContent=id?'Fahrt ändern':'Fahrt eintragen';$('fStart').value=w.start||'';$('fZiel').value=w.ziel||'';$('fKm').value=w.kmT??(w.km?zahl(w.km).replace(/\./g,''):'');$('fZweck').value=w.zweck||'';$('fArt').value=w.art||'dienst';$('fDatum').value=w.datum||heute();$('fN').value=w.n||1;$('fHin').checked=w.hin??true;$('fE').textContent='';
+  $('fNoch').hidden=$('fWeg').hidden=!id;$('orte').innerHTML=[...new Set(fahrten.flatMap(f=>[f.start,f.ziel]))].map(o=>`<option value="${esc(o)}">`).join('');fZeig();if(!$('f').open)$('f').showModal();$('f').scrollTop=0};
+$('faNeu').onclick=()=>{const l=[...fahrten].sort((a,b)=>b.erstellt-a.erstellt)[0];fAuf({start:l?.start,art:l?.art})};
+$('faL').onclick=e=>{const b=e.target.closest('[data-f]');if(b)fAuf(fahrten.find(f=>f.id===b.dataset.f),b.dataset.f)};
+$('f').addEventListener('input',()=>{$('fE').textContent='';fZeig();fMerk()});$('f').addEventListener('change',()=>{fZeig();fMerk()});$('f').oncancel=()=>{try{localStorage.removeItem('fahrtEntwurf')}catch{}};
+let maps=false;$('fMaps').onclick=()=>{maps=true;fMerk()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&maps&&$('f').open){maps=false;$('fKm').focus();$('fKm').select()}});
+$('fAb').onclick=fZu;
+$('fNoch').onclick=()=>{fAuf({...fWerte(),datum:heute(),n:1});fMerk()};
+$('fOk').onclick=async()=>{const w=fWerte(),km=fZahl(w.kmT),n=Math.round(+w.n),E=$('fE');E.textContent='';
+  if(!w.start||!w.ziel){E.textContent='Bitte Abfahrtsadresse und Zieladresse eintragen.';return}if(!km){E.textContent='Bitte die Entfernung in Kilometern eintragen, zum Beispiel 23,4.';$('fKm').focus();return}if(!(n>=1&&n<=366)){E.textContent='Die Anzahl muss zwischen 1 und 366 liegen.';return}
+  const alt=fahrten.find(f=>f.id===fOffen),datum=w.datum||heute(),d={start:w.start,ziel:w.ziel,km,zweck:w.zweck,art:w.art,datum,n,hin:w.hin,erstellt:alt?.erstellt||Date.now(),geaendert:Date.now()};
+  try{await db.doc('fahrten/'+(fOffen||neuId())).set(d);navigator.storage?.persist?.().catch(()=>{});fZu();setJahr(datum.slice(0,4));melde(`Fahrt mit ${zahl(km)} km gespeichert.`)}catch(e){E.textContent=fehlerText(e)}};
+zwei($('fWeg'),'Endgültig löschen?',async()=>{try{await db.doc('fahrten/'+fOffen).delete();fZu();melde('Fahrt gelöscht.')}catch(e){$('fE').textContent=fehlerText(e)}});
+
 /* ---------- Start ---------- */
 const platz=async()=>{try{const e=await navigator.storage.estimate();$('platz').textContent=`Auf diesem Handy belegt: ${mb(e.usage)}`}catch{}};
 ({db,assets}=Lokal);sample=true;male();
 {
   const weh=e=>melde('Die Belege konnten nicht geladen werden. '+fehlerText(e),true);
   db.collection('belege').onSnapshot(s=>{belege=s.docs.map(d=>({...d.data(),id:d.id}));geladen=true;male();maleSicher()},weh);
-  db.doc('einstellungen/faecher').onSnapshot(s=>{katsDa=true;const l=s.exists&&s.data().liste;kats=l?.length?l:STD;male()},weh);
+  db.collection('fahrten').onSnapshot(s=>{fahrten=s.docs.map(d=>({...d.data(),id:d.id}));male();maleSicher()},weh);
+  try{const e=JSON.parse(localStorage.getItem('fahrtEntwurf')||'null');if(e?.w)fAuf(e.w,e.id)}catch{}
+  db.doc('einstellungen/faecher').onSnapshot(s=>{katsDa=true;const d=s.exists?s.data():{};kats=d.liste?.length?(d.v>=3?d.liste:neueFaecher(d.liste,d.v)):STD;male()},weh);
   db.doc('einstellungen/worte').onSnapshot(s=>worte=s.exists?s.data().liste:[],weh);
   db.doc('einstellungen/sicherung').onSnapshot(s=>{sicher=s.exists?s.data():{};maleSicher()},weh);
   platz();
